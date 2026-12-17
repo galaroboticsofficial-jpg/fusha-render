@@ -1,0 +1,44 @@
+name: render
+on:
+  workflow_dispatch:
+    inputs:
+      comp: { description: "Composition id", required: true, default: "Sept11Part3720" }
+      frames: { description: "Total frames", required: true, default: "2805" }
+      jobs: { description: "Parallel machines (max 20)", required: true, default: "20" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { idx: "${{ steps.m.outputs.idx }}" }
+    steps:
+      - id: m
+        run: echo "idx=$(python3 -c "print(list(range(int('${{ inputs.jobs }}'))))")" >> $GITHUB_OUTPUT
+  chunk:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: true, matrix: { i: "${{ fromJSON(needs.plan.outputs.idx) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: engine/package-lock.json }
+      - run: cd engine && npm ci --no-audit --no-fund && npx remotion browser ensure
+      - name: render chunk
+        run: |
+          cd engine
+          N=${{ inputs.frames }}; J=${{ inputs.jobs }}; I=${{ matrix.i }}
+          S=$(( N*I/J )); E=$(( N*(I+1)/J - 1 ))
+          start=$(date +%s)
+          npx remotion render ${{ inputs.comp }} ../chunk_$(printf %02d $I).mp4 --frames=$S-$E --concurrency=4 --codec=h264 --muted --log=error
+          echo "chunk $I frames $S-$E took $(( $(date +%s)-start ))s" | tee -a $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v4
+        with: { name: "chunk-${{ matrix.i }}", path: "chunk_*.mp4", retention-days: 3 }
+  join:
+    needs: chunk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "chunk-*", merge-multiple: true }
+      - run: |
+          ls chunk_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
+          ffmpeg -v error -f concat -safe 0 -i list.txt -c copy video_muted.mp4
+      - uses: actions/upload-artifact@v4
+        with: { name: "video", path: video_muted.mp4, retention-days: 7 }
