@@ -38,6 +38,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { pattern: "chunk-*", merge-multiple: true }
       - run: |
+          sudo apt-get -qq update >/dev/null && sudo apt-get -qq install -y ffmpeg >/dev/null
           ls chunk_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
           ffmpeg -v error -f concat -safe 0 -i list.txt -c copy video_muted.mp4
       - uses: actions/upload-artifact@v4
