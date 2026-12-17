@@ -29,7 +29,7 @@ jobs:
           L = [l.split() for l in open('dino/jobs3.txt') if l.strip() and not l.startswith('#')]
           mine = L[int(os.environ['PART'])::17]
           res = open('dino/res.txt').read().split(); print(mine, flush=True)
-          SP = {'m': 'moon', 'e': 'entry', 'i': 'impact2'}; GR = {'h': 'herd', 'c': 'coast', 'w': 'wave'}
+          SP = {'m': 'moon', 'e': 'entry', 'i': 'impact2', 'j': 'ejecta', 'k': 'dark', 'z': 'final'}; GR = {'h': 'herd', 'c': 'coast', 'w': 'wave', 't': 'tanis', 'r': 'redsky', 'd': 'dead'}
           if any(x[0] == 'm' for x in mine):
               import bpy
               for url in ('https://commons.wikimedia.org/wiki/Special:FilePath/Solarsystemscope_texture_8k_moon.jpg', 'https://www.solarsystemscope.com/textures/download/8k_moon.jpg'):

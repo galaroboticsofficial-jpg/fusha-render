@@ -11,7 +11,7 @@ for part in FR.split(','):
 DUR = 4.4667         # seconds this scene is on screen (local frames 0..133)
 SKY_ROT = math.radians(float(os.environ.get('SKY_ROT', '-116')))
 rad = math.radians; lerp = lambda a_, b_, u: a_ + (b_ - a_) * u; clamp = lambda x, lo=0.0, hi=1.0: max(lo, min(hi, x)); eio = lambda u: u * u * (3 - 2 * u)
-random.seed(66); SHOT = os.environ.get('SHOT', ''); HERD = SHOT == 'herd'; SEA = SHOT in ('coast', 'wave')
+random.seed(66); SHOT = os.environ.get('SHOT', ''); HERD = SHOT == 'herd'; SEA = SHOT in ('coast', 'wave'); TAN = SHOT == 'tanis'; RED = SHOT == 'redsky'; DEAD = SHOT == 'dead'
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = True
@@ -26,7 +26,7 @@ def sock(coll, ident): return [s for s in coll if s.identifier == ident][0]
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; wn = w.node_tree.nodes; wl = w.node_tree.links
 env = wn.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(AD, 'sky_8k.hdr')); mp = wn.new('ShaderNodeMapping'); wtc = wn.new('ShaderNodeTexCoord')
 wl.new(wtc.outputs['Generated'], mp.inputs['Vector']); wl.new(mp.outputs['Vector'], env.inputs['Vector']); mp.inputs['Rotation'].default_value = (0, 0, SKY_ROT)
-bg = wn['Background']; wl.new(env.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = 1.0
+bg = wn['Background']; wtint = wn.new('ShaderNodeMix'); wtint.data_type = 'RGBA'; wtint.blend_type = 'MULTIPLY'; sock(wtint.inputs, 'Factor_Float').default_value = 1.0; wl.new(env.outputs['Color'], sock(wtint.inputs, 'A_Color')); WCOL = sock(wtint.inputs, 'B_Color'); WCOL.default_value = (1, 1, 1, 1); wl.new(sock(wtint.outputs, 'Result_Color'), bg.inputs['Color']); bg.inputs['Strength'].default_value = 1.0; BGS = bg.inputs['Strength']
 
 # ---------------------------------------------------------------- terrain: near bank, river channel, far bank rising to a ridge
 RIV_Y = 38.0; RIV_W = 9.5
@@ -68,7 +68,7 @@ mr = N_.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -0.9; m
 fm = N_.new('ShaderNodeMath'); fm.operation = 'MULTIPLY_ADD'; L_.new(nz(0.09, 5, 0.6), fm.inputs[0]); fm.inputs[1].default_value = 0.9; fm.inputs[2].default_value = -0.45
 fa = N_.new('ShaderNodeMath'); fa.operation = 'ADD'; fa.use_clamp = True; L_.new(mr.outputs[0], fa.inputs[0]); L_.new(fm.outputs[0], fa.inputs[1])
 col = mixc(fa.outputs[0], mud_d.outputs[0], gr_d.outputs[0]); col = mixc(0.55, col, nz(0.035, 3, 0.5), 'MULTIPLY')
-hue = N_.new('ShaderNodeHueSaturation'); hue.inputs['Saturation'].default_value = 0.9; hue.inputs['Value'].default_value = 1.35; L_.new(col, hue.inputs['Color']); L_.new(hue.outputs[0], bs.inputs['Base Color'])
+hue = N_.new('ShaderNodeHueSaturation'); hue.inputs['Saturation'].default_value = 0.9; hue.inputs['Value'].default_value = 1.35; GROUND_HUE = hue; L_.new(col, hue.inputs['Color']); L_.new(hue.outputs[0], bs.inputs['Base Color'])
 L_.new(mixc(fa.outputs[0], mud_r.outputs[0], gr_r.outputs[0]), bs.inputs['Roughness'])
 nm = N_.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.2; L_.new(mixc(fa.outputs[0], mud_n.outputs[0], gr_n.outputs[0]), nm.inputs['Color']); L_.new(nm.outputs[0], bs.inputs['Normal'])
 ground.data.materials.append(mg)
@@ -169,33 +169,88 @@ if SEA:
     for k_, o_ in D_.items(): o_.location = (0, 0, -900)
     nsy = lambda x: yc(x) - RIV_W
     D_['ed0'].location = (-30.0, nsy(-30) - 1.0, hgt(-30, nsy(-30) - 1.0) - 0.04); D_['ed1'].location = (-42.0, nsy(-42) - 2.2, hgt(-42, nsy(-42) - 2.2) - 0.04)
-    # ---------------- megatsunami wall (SHOT=wave): a long ridge of water with a foaming crest, far out, coming in
-    bmw = bmesh.new(); WNX, WNY = 400, 60; wv = []
-    for j in range(WNY + 1):
-        for i in range(WNX + 1):
-            u_ = i / WNX; v_ = j / WNY; x = -1.0 + 2.0 * u_; p = v_                    # p: 0 front foot .. 1 back
-            z = math.exp(-((p - 0.42) / 0.26) ** 2) if p > 0.42 else math.exp(-((p - 0.42) / 0.085) ** 2) ** 0.8
-            wv.append(bmw.verts.new((x, p - 0.42 + 0.9 * x * x, z)))
-    for j in range(WNY):
-        for i in range(WNX):
-            k = j * (WNX + 1) + i; bmw.faces.new((wv[k], wv[k + 1], wv[k + WNX + 2], wv[k + WNX + 1]))
-    wm = bpy.data.meshes.new('wave'); bmw.to_mesh(wm); bmw.free(); wave = bpy.data.objects.new('wave', wm); sc.collection.objects.link(wave)
-    for p_ in wm.polygons: p_.use_smooth = True
-    txw = bpy.data.textures.new('wn', 'CLOUDS'); txw.noise_scale = 0.06; txw.noise_depth = 5
-    dw = wave.modifiers.new('d', 'DISPLACE'); dw.texture = txw; dw.texture_coords = 'LOCAL'; dw.strength = 0.11; dw.mid_level = 0.5
-    mwv = bpy.data.materials.new('wavemat'); mwv.use_nodes = True; n = mwv.node_tree.nodes; l = mwv.node_tree.links; bwv = n['Principled BSDF']; tcv = n.new('ShaderNodeTexCoord'); spv = n.new('ShaderNodeSeparateXYZ'); l.new(tcv.outputs['Object'], spv.inputs[0])
-    nv = n.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 1.0; nv.inputs['Detail'].default_value = 9; nv.inputs['Roughness'].default_value = 0.72; mpv = n.new('ShaderNodeMapping'); mpv.inputs['Scale'].default_value = (90.0, 30.0, 2.2); l.new(tcv.outputs['Object'], mpv.inputs['Vector']); l.new(mpv.outputs[0], nv.inputs['Vector'])
-    ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; l.new(nv.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.5; l.new(spv.outputs['Z'], ad.inputs[2])
-    rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = 0.70; rp.color_ramp.elements[0].color = (0.02, 0.05, 0.06, 1); rp.color_ramp.elements[1].position = 1.02; rp.color_ramp.elements[1].color = (0.82, 0.86, 0.88, 1); l.new(ad.outputs[0], rp.inputs[0])
-    l.new(rp.outputs[0], bwv.inputs['Base Color']); rr_ = n.new('ShaderNodeMapRange'); rr_.inputs['To Min'].default_value = 0.06; rr_.inputs['To Max'].default_value = 0.85; l.new(rp.outputs[0], rr_.inputs['Value']); l.new(rr_.outputs[0], bwv.inputs['Roughness'])
-    bpv = n.new('ShaderNodeBump'); bpv.inputs['Strength'].default_value = 1.0; bpv.inputs['Distance'].default_value = 0.08; l.new(nv.outputs[0], bpv.inputs['Height']); l.new(bpv.outputs[0], bwv.inputs['Normal'])
-    wave.data.materials.append(mwv); wave.location = (0, 0, -900)
+# ---------------- megatsunami wall (SHOT=wave): a long ridge of water with a foaming crest, far out, coming in
+bmw = bmesh.new(); WNX, WNY = 400, 60; wv = []
+for j in range(WNY + 1):
+    for i in range(WNX + 1):
+        u_ = i / WNX; v_ = j / WNY; x = -1.0 + 2.0 * u_; p = v_                    # p: 0 front foot .. 1 back
+        z = math.exp(-((p - 0.42) / 0.26) ** 2) if p > 0.42 else math.exp(-((p - 0.42) / 0.085) ** 2) ** 0.8
+        wv.append(bmw.verts.new((x, p - 0.42 + 0.9 * x * x, z)))
+for j in range(WNY):
+    for i in range(WNX):
+        k = j * (WNX + 1) + i; bmw.faces.new((wv[k], wv[k + 1], wv[k + WNX + 2], wv[k + WNX + 1]))
+wm = bpy.data.meshes.new('wave'); bmw.to_mesh(wm); bmw.free(); wave = bpy.data.objects.new('wave', wm); sc.collection.objects.link(wave)
+for p_ in wm.polygons: p_.use_smooth = True
+txw = bpy.data.textures.new('wn', 'CLOUDS'); txw.noise_scale = 0.06; txw.noise_depth = 5
+dw = wave.modifiers.new('d', 'DISPLACE'); dw.texture = txw; dw.texture_coords = 'LOCAL'; dw.strength = 0.11; dw.mid_level = 0.5
+mwv = bpy.data.materials.new('wavemat'); mwv.use_nodes = True; n = mwv.node_tree.nodes; l = mwv.node_tree.links; bwv = n['Principled BSDF']; tcv = n.new('ShaderNodeTexCoord'); spv = n.new('ShaderNodeSeparateXYZ'); l.new(tcv.outputs['Object'], spv.inputs[0])
+nv = n.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 1.0; nv.inputs['Detail'].default_value = 9; nv.inputs['Roughness'].default_value = 0.72; mpv = n.new('ShaderNodeMapping'); mpv.inputs['Scale'].default_value = (90.0, 30.0, 2.2); l.new(tcv.outputs['Object'], mpv.inputs['Vector']); l.new(mpv.outputs[0], nv.inputs['Vector'])
+ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; l.new(nv.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.5; l.new(spv.outputs['Z'], ad.inputs[2])
+rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = 0.70; rp.color_ramp.elements[0].color = (0.02, 0.05, 0.06, 1); rp.color_ramp.elements[1].position = 1.02; rp.color_ramp.elements[1].color = (0.82, 0.86, 0.88, 1); l.new(ad.outputs[0], rp.inputs[0])
+l.new(rp.outputs[0], bwv.inputs['Base Color']); rr_ = n.new('ShaderNodeMapRange'); rr_.inputs['To Min'].default_value = 0.06; rr_.inputs['To Max'].default_value = 0.85; l.new(rp.outputs[0], rr_.inputs['Value']); l.new(rr_.outputs[0], bwv.inputs['Roughness'])
+bpv = n.new('ShaderNodeBump'); bpv.inputs['Strength'].default_value = 1.0; bpv.inputs['Distance'].default_value = 0.08; l.new(nv.outputs[0], bpv.inputs['Height']); l.new(bpv.outputs[0], bwv.inputs['Normal'])
+wave.data.materials.append(mwv); wave.location = (0, 0, -900)
+
+# ---------------- falling streaks (glass rain / ash): two stacked sheets of thin crossed quads that scroll downward
+def streaks(n, w, h, glow, seed):
+    rnd = random.Random(seed); bmS = bmesh.new(); HB = 70.0
+    for i in range(n):
+        x = rnd.uniform(-70, 70); y = rnd.uniform(22, 150); z = rnd.uniform(0, HB)
+        for dx, dy in ((w, 0), (0, w)):
+            v = [bmS.verts.new((x - dx, y - dy, z)), bmS.verts.new((x + dx, y + dy, z)), bmS.verts.new((x + dx, y + dy, z + h)), bmS.verts.new((x - dx, y - dy, z + h))]; bmS.faces.new(v)
+    me_ = bpy.data.meshes.new('streaks'); bmS.to_mesh(me_); bmS.free(); objs = []
+    mm_ = bpy.data.materials.new('streak'); mm_.use_nodes = True; nn = mm_.node_tree.nodes; ll = mm_.node_tree.links
+    for x_ in list(nn): nn.remove(x_)
+    oo = nn.new('ShaderNodeOutputMaterial')
+    if glow: ee = nn.new('ShaderNodeEmission'); ee.inputs['Color'].default_value = (1.0, 0.62, 0.28, 1); ee.inputs['Strength'].default_value = 30.0; ll.new(ee.outputs[0], oo.inputs['Surface']); val = ee.inputs['Strength']
+    else: dd = nn.new('ShaderNodeBsdfDiffuse'); dd.inputs['Color'].default_value = (0.75, 0.75, 0.75, 1); ll.new(dd.outputs[0], oo.inputs['Surface']); val = None
+    me_.materials.append(mm_)
+    for k in range(2):
+        o = bpy.data.objects.new('streaks%d' % k, me_); sc.collection.objects.link(o); o.visible_shadow = False; o.location = (0, 0, -900); objs.append(o)
+    return objs, HB, val
+def scroll(objs, HB, dist):
+    z = -(dist % HB)
+    objs[0].location = (0, 0, z); objs[1].location = (0, 0, z + HB)
+RAIN = streaks(900, 0.012, 2.6, True, 5) if (TAN or RED) else None
+ASH = streaks(5000, 0.035, 0.07, False, 9) if DEAD else None
+if DEAD:
+    GROUND_HUE.inputs['Saturation'].default_value = 0.08; GROUND_HUE.inputs['Value'].default_value = 2.2
+    for m_ in bpy.data.materials:
+        if m_.name in ('ground', 'water', 'streak') or m_.name.startswith('sil_') or not m_.use_nodes: continue
+        nn = m_.node_tree.nodes; ll = m_.node_tree.links; pb = [x for x in nn if x.type == 'BSDF_PRINCIPLED']
+        if not pb or not pb[0].inputs['Base Color'].links: continue
+        src_ = pb[0].inputs['Base Color'].links[0].from_socket; hs = nn.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.10; hs.inputs['Value'].default_value = 0.55
+        ll.new(src_, hs.inputs['Color']); ll.new(hs.outputs[0], pb[0].inputs['Base Color'])
 BASE = {k: (o.location.copy(), o.rotation_euler.copy()) for k, o in D_.items()}
 
 def setup(lf):
     ls = lf / 30.0; u = clamp(ls / (10.0 if HERD else DUR))
     cz = hgt(0, 19) + 2.0 + 0.2 * eio(u); set_cam(Vector((-1.0 + 1.4 * eio(u), 18.0 + 2.4 * u, cz)), Vector((1.5, 62.0, 4.6 + 0.8 * u)), 34.0)
     k = clamp((ls - 0.55) / (DUR - 0.55)); ke = k ** 1.6; on = clamp((ls - 0.55) / 0.3)
+    if TAN:                                                  # Tanis: the river sloshes, a surge runs up the valley, then the glass starts to fall (13 s)
+        u = clamp(ls / 13.0); cz = hgt(-6, 22) + 1.5; set_cam(Vector((-7.0 + 1.5 * u, 21.5, cz)), Vector((70.0, 41.0, 1.2 + 1.5 * u)), 40.0)
+        for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
+        ld.energy = 0.0; amp = 0.85 * clamp(ls / 3.0); water.location = (0, 160, -0.62 + amp * math.sin(ls * 1.45) + 0.9 * clamp((ls - 6.0) / 4.0)); WATER_W.default_value = ls * 1.3; bwp.inputs['Strength'].default_value = 0.09 + 0.25 * clamp(ls / 4.0)
+        wx = lerp(170.0, -30.0, clamp((ls - 3.0) / 8.0)); wave.rotation_euler = (0, 0, rad(90)); wave.location = (wx, yc(wx), -0.9); wave.scale = (26.0, 40.0, lerp(4.0, 7.5, clamp((ls - 4.2) / 5.0)))
+        g_ = clamp((ls - 9.3) / 2.0); WCOL.default_value = (1.0, lerp(1.0, 0.62, g_), lerp(1.0, 0.42, g_), 1); sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.5 * g_
+        if g_ > 0: scroll(RAIN[0], RAIN[1], (ls - 9.3) * 55.0)
+        for k_ in ('ed0', 'ed1', 'ed2', 'q1', 'q2'): D_[k_].location = (0, 0, -900)
+        return
+    if RED:                                                  # the sky glows: falling debris heats the upper air (16.6 s)
+        u = clamp(ls / 16.6); cz = hgt(0, 19) + 2.0; set_cam(Vector((-3.0 + 2.0 * u, 18.0, cz)), Vector((2.0, 62.0, lerp(9.0, 14.0, eio(u)))), 42.0)
+        for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
+        ld.energy = 0.0; k_ = eio(clamp(ls / 7.0)); WCOL.default_value = (1.0, lerp(0.9, 0.26, k_), lerp(0.85, 0.08, k_), 1); BGS.default_value = lerp(0.9, 1.7, k_) * (1 + 0.06 * math.sin(ls * 2.3))
+        sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.2; WATER_W.default_value = ls * 0.4; scroll(RAIN[0], RAIN[1], ls * 48.0); RAIN[2].default_value = lerp(18.0, 60.0, k_)
+        for kname, amp in (('tri5', 2.4), ('tri4', 2.0), ('tri3', 1.6)):
+            loc, rot = BASE[kname]; D_[kname].rotation_euler = (rot.x, rad(amp * 0.9), rot.z)
+        return
+    if DEAD:                                                 # the long winter: grey light, dead trees, ash coming down (10.5 s)
+        u = clamp(ls / 10.5); cz = hgt(0, 19) + 1.8; set_cam(Vector((2.0 - 2.5 * u, 18.0 + 1.5 * u, cz)), Vector((0.0, 62.0, 5.0)), 36.0)
+        for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
+        ld.energy = 0.0; wtint.blend_type = 'MIX'; sock(wtint.inputs, 'Factor_Float').default_value = 0.86; WCOL.default_value = (0.20, 0.20, 0.225, 1); BGS.default_value = 1.0; sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) + 0.9
+        WATER_W.default_value = ls * 0.15; scroll(ASH[0], ASH[1], ls * 2.2)
+        for k_, o_ in D_.items(): o_.location = (0, 0, -900)
+        return
     if SHOT == 'coast':                                      # the Gulf shore: a second sun falls to the horizon, then the flash (9.6 s)
         u = clamp(ls / 9.6); cz = hgt(0, 19) + 1.9; set_cam(Vector((-2.0 + 1.5 * u, 17.0 + 1.0 * u, cz)), Vector((-8.0, 80.0, 9.0 - 2.0 * u)), 40.0)
         el = rad(lerp(19.0, 0.8, u ** 1.25)); az = rad(lerp(-16.0, -6.0, u)); fd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
@@ -235,5 +290,5 @@ def setup(lf):
 
 os.makedirs(OUT, exist_ok=True)
 for lf in frames:
-    t1_ = time.time(); setup(lf); sc.render.filepath = os.path.join(OUT, ({'herd': 'h_%04d.png', 'coast': 'c_%04d.png', 'wave': 'w_%04d.png'}.get(SHOT, 'f_%04d.png')) % (lf + OFF)); bpy.ops.render.render(write_still=True)
+    t1_ = time.time(); setup(lf); sc.render.filepath = os.path.join(OUT, ({'herd': 'h_%04d.png', 'coast': 'c_%04d.png', 'wave': 'w_%04d.png', 'tanis': 't_%04d.png', 'redsky': 'r_%04d.png', 'dead': 'd_%04d.png'}.get(SHOT, 'f_%04d.png')) % (lf + OFF)); bpy.ops.render.render(write_still=True)
     print('FRAME', lf, 'SECONDS', round(time.time() - t1_, 1), flush=True)

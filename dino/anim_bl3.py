@@ -162,6 +162,24 @@ L_.new(t.m('POWER', zt, 0.38), mx.inputs[0]); L_.new(em.outputs[0], mx.inputs[1]
 bt.data.materials.append(mt); bt.visible_shadow = False
 
 
+# ---------------------------------------------------------------- soot / dust shell (SHOT=dark, ejecta) and modern Earth (SHOT=final)
+bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=K * 1.007); soot = bpy.context.object; bpy.ops.object.shade_smooth()
+ms = bpy.data.materials.new('soot'); ms.use_nodes = True; ts = NT(ms); Ns, Ls = ts.N, ts.L; bss = Ns['Principled BSDF']; outs = [n for n in Ns if n.type == 'OUTPUT_MATERIAL'][0]
+tcs = Ns.new('ShaderNodeTexCoord'); nrs = Ns.new('ShaderNodeVectorMath'); nrs.operation = 'NORMALIZE'; Ls.new(tcs.outputs['Object'], nrs.inputs[0])
+dts = Ns.new('ShaderNodeVectorMath'); dts.operation = 'DOT_PRODUCT'; Ls.new(nrs.outputs[0], dts.inputs[0]); dts.inputs[1].default_value = D
+ths = ts.m('ARCCOSINE', ts.m('MINIMUM', ts.m('MAXIMUM', dts.outputs['Value'], -1.0), 1.0))
+P['sootF'] = ts.val(0.0); P['sootA'] = ts.val(0.0); P['sootE'] = ts.val(0.0)
+nsn = Ns.new('ShaderNodeTexNoise'); nsn.inputs['Scale'].default_value = 0.004; nsn.inputs['Detail'].default_value = 10; nsn.inputs['Roughness'].default_value = 0.68; Ls.new(tcs.outputs['Object'], nsn.inputs['Vector'])
+frn = ts.m('MINIMUM', ts.m('MAXIMUM', ts.m('DIVIDE', ts.m('SUBTRACT', ts.m('ADD', P['sootF'].outputs[0], ts.m('MULTIPLY_ADD', nsn.outputs[0], 0.5, -0.25)), ths), 0.30), 0.0), 1.0)
+als = ts.m('MULTIPLY', ts.m('MULTIPLY', frn, ts.m('MINIMUM', ts.m('MULTIPLY_ADD', nsn.outputs[0], 0.7, 0.62), 1.0)), P['sootA'].outputs[0])
+bss.inputs['Base Color'].default_value = (0.20, 0.175, 0.155, 1); bss.inputs['Roughness'].default_value = 1.0
+bss.inputs['Emission Color'].default_value = (1.0, 0.42, 0.10, 1); Ls.new(ts.m('MULTIPLY', ts.m('POWER', ts.m('MAXIMUM', ts.m('SUBTRACT', 1.0, ts.m('DIVIDE', ths, ts.m('MAXIMUM', P['sootF'].outputs[0], 0.01))), 0.0), 2.0), P['sootE'].outputs[0]), bss.inputs['Emission Strength'])
+trs = Ns.new('ShaderNodeBsdfTransparent'); mxs = Ns.new('ShaderNodeMixShader'); Ls.new(als, mxs.inputs[0]); Ls.new(trs.outputs[0], mxs.inputs[1]); Ls.new(bss.outputs[0], mxs.inputs[2]); Ls.new(mxs.outputs[0], outs.inputs['Surface'])
+soot.data.materials.append(ms); soot.visible_shadow = False
+if os.environ.get('SHOT', '') == 'final':
+    tcol.image = img(os.path.join(AD, 'earth_day_4096.jpg')); sock(dcol.inputs, 'Factor_Float').default_value = 0.0
+    bmp.inputs['Strength'].default_value = 0.0; tspec.image = None
+
 # ---------------------------------------------------------------- Moon (for the fly-by shot, SHOT=moon)
 SHOT = os.environ.get('SHOT', '')
 if SHOT == 'moon':
@@ -205,6 +223,7 @@ def setup(g):
     for k_ in ('ringE', 'heatE', 'clearR', 'ejA', 'ejE'): P[k_].outputs[0].default_value = 0.0
     P['ringR'].outputs[0].default_value = 0.0; P['fbE'].default_value = 0.0; P['bhE'].default_value = 0.0; P['btE'].default_value = 0.0
     for o in (fb, ej, bh, bt): hide(o)
+    P['sootA'].outputs[0].default_value = 0.0; P['sootE'].outputs[0].default_value = 0.0; sd.energy = 6.0
     if SHOT == 'moon':                            # ---------- MOON FLY-BY: the rock slips past the Moon, the Earth small ahead (12 s)
         u = clamp(tt / 12.0); f0 = (-mdir).normalized()
         sp = (S - S.dot(mdir) * mdir).normalized(); q_ = mdir.cross(sp).normalized(); upm = (math.cos(rad(38)) * sp + math.sin(rad(38)) * q_).normalized()
@@ -215,6 +234,26 @@ def setup(g):
         flo.rotation_euler = (-(fw) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
         ast.visible_shadow = False
         cd.clip_end = K * 80; set_cam(pos, fw, upm, 24); return
+    if SHOT == 'ejecta':                          # ---------- what went up: the plume and the shock front spreading round the planet (12 s)
+        hide(ast); tau = clamp(tt / 12.0); q = tau ** 0.9; hdj = (0.55 * E - 0.83 * N).normalized(); elj = rad(lerp(34, 40, tau)); cdir = (math.sin(elj) * D + math.cos(elj) * hdj).normalized()
+        pos = cdir * lerp(3900, 4700, eio(tau)); set_cam(pos, -pos + D * lerp(520, 900, tau), D, 40)
+        rr = 0.22 + 1.25 * q; P['ringR'].outputs[0].default_value = rr; P['ringW'].outputs[0].default_value = 0.012 + 0.03 * q; P['ringE'].outputs[0].default_value = lerp(7, 1.5, q)
+        P['clearR'].outputs[0].default_value = 0.16 + 0.10 * q; P['heatR'].outputs[0].default_value = 0.07; P['heatE'].outputs[0].default_value = lerp(8, 3, q)
+        R = lerp(80, 150, q); fb.location = D * (K + R * 0.4); fb.scale = (R, R, R * 1.6); P['fbE'].default_value = lerp(5.0, 1.6, q); fbe.location = (tt * 0.2, tt * 0.12, tt * 0.3); P['fbPhase'].default_value = 3.0
+        hgt = 380 + 1500 * q; rtp = 260 + 1500 * q; ej.location = D * (K + hgt / 2); ej.scale = (rtp, rtp, hgt); P['ejA'].outputs[0].default_value = 0.9; P['ejE'].outputs[0].default_value = lerp(2.2, 0.5, q)
+        P['sootF'].outputs[0].default_value = rr * 0.85; P['sootA'].outputs[0].default_value = 0.8; P['sootE'].outputs[0].default_value = lerp(1.6, 0.5, q); return
+    if SHOT == 'dark':                            # ---------- the long night: dust and soot close over the whole planet, the sunlight fades (12 s)
+        for o in (ast,): hide(o)
+        tau = clamp(tt / 12.0); hdk = (-0.35 * E + 0.94 * N).normalized(); cdir = (math.sin(rad(25)) * D + math.cos(rad(25)) * (S * 0.75 + hdk * 0.66).normalized()).normalized()
+        pos = cdir * lerp(2750, 3050, tau); set_cam(pos, -pos, Vector((0, 0, 1)), 44)
+        P['sootF'].outputs[0].default_value = lerp(0.9, 3.6, eio(tau)); P['sootA'].outputs[0].default_value = lerp(0.82, 0.97, tau); P['sootE'].outputs[0].default_value = 0.0
+        P['clearR'].outputs[0].default_value = 0.15; P['heatR'].outputs[0].default_value = 0.05; P['heatE'].outputs[0].default_value = lerp(2.0, 0.3, tau)
+        sd.energy = lerp(6.0, 4.2, tau); return
+    if SHOT == 'final':                           # ---------- today: sunrise over the Earth we inherited (14 s)
+        hide(ast); tau = clamp(tt / 14.0); ax = S.cross(Vector((0, 0, 1))).normalized(); a_ = rad(lerp(138, 82, eio(tau)))
+        cdir = (math.cos(a_) * S + math.sin(a_) * ax).normalized(); upf = (Vector((0, 0, 1)) * 0.9 + ax * 0.2).normalized()
+        pos = cdir * lerp(2500, 2900, tau); set_cam(pos, -pos + upf * 380, upf, 40)
+        P['sootA'].outputs[0].default_value = 0.0; sd.energy = 6.5; return
     if SHOT == 'entry':                           # ---------- ENTRY: over the rock's shoulder, the Earth fills the sky, the air starts to burn (12 s)
         u = clamp(tt / 12.0); s_ = lerp(1.22, 0.17, eio(u) ** 0.8); C = (D + s_ * T) * K
         f0 = (-C).normalized(); r = f0.cross(Vector((0, 0, 1))).normalized(); up = r.cross(f0)
@@ -261,5 +300,5 @@ def setup(g):
 
 os.makedirs(OUT, exist_ok=True)
 for g in frames:
-    t1 = time.time(); setup(g); sc.render.filepath = os.path.join(OUT, ({'moon': 'm_%04d.png', 'entry': 'e_%04d.png', 'impact2': 'i_%04d.png'}.get(SHOT, 'f_%04d.png')) % g); bpy.ops.render.render(write_still=True)
+    t1 = time.time(); setup(g); sc.render.filepath = os.path.join(OUT, ({'moon': 'm_%04d.png', 'entry': 'e_%04d.png', 'impact2': 'i_%04d.png', 'ejecta': 'j_%04d.png', 'dark': 'k_%04d.png', 'final': 'z_%04d.png'}.get(SHOT, 'f_%04d.png')) % g); bpy.ops.render.render(write_still=True)
     print('FRAME', g, 'SECONDS', round(time.time() - t1, 1), flush=True)
