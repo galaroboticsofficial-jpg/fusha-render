@@ -213,6 +213,7 @@ def setup(g):
         e = eio(u); AS = sA * 26.0
         ast.location = pos + r2 * lerp(30, 9, e) + up2 * lerp(-2, 5, e) + fw * lerp(95, 620, e ** 1.3); ast.scale = (AS, AS, AS); ast.rotation_euler = (0.9 + 0.05 * tt, 0.35, 1.2 + 0.08 * tt)
         flo.rotation_euler = (-(fw) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
+        ast.visible_shadow = False
         cd.clip_end = K * 80; set_cam(pos, fw, upm, 24); return
     if g < 200:                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth
         u = clamp(tt / 2.5333); s_ = lerp(1.60, 1.22, eio(u)); C = (D + s_ * T) * K
