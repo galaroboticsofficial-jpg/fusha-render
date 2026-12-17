@@ -1,0 +1,35 @@
+name: dino-blender
+on:
+  push:
+    branches: [dino-blender]
+    paths: ['dino/frames.txt']
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: deps
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 > /dev/null) || true
+          pip install -q bpy==5.3.1
+      - name: render
+        run: |
+          nproc
+          FR=$(python3 -c "L=[l.strip() for l in open('dino/frames.txt') if l.strip() and not l.startswith('#')]; print(','.join(L[${{ matrix.i }}::20]))")
+          echo "frames: $FR"
+          if [ -n "$FR" ]; then python3 dino/anim_bl.py "$FR" out $(cat dino/res.txt) dino/assets | grep -E "FRAME|Error|Traceback" ; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.i }}
+          path: out
+          if-no-files-found: ignore
+          retention-days: 3
