@@ -215,7 +215,17 @@ def setup(g):
         flo.rotation_euler = (-(fw) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
         ast.visible_shadow = False
         cd.clip_end = K * 80; set_cam(pos, fw, upm, 24); return
-    if g < 200:                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth
+    if SHOT == 'entry':                           # ---------- ENTRY: over the rock's shoulder, the Earth fills the sky, the air starts to burn (12 s)
+        u = clamp(tt / 12.0); s_ = lerp(1.22, 0.085, eio(u) ** 0.8); C = (D + s_ * T) * K
+        f0 = (-C).normalized(); r = f0.cross(Vector((0, 0, 1))).normalized(); up = r.cross(f0)
+        f = (f0 * math.cos(rad(9)) - r * math.sin(rad(9))).normalized(); r2 = f.cross(up).normalized(); up2 = r2.cross(f)
+        e = eio(u); px, py, pz = lerp(-1.33, -0.75, e), lerp(-0.74, -0.42, e), lerp(3.70, 4.6, e)
+        ast.location = C + r2 * px + up2 * py + f * pz; ast.scale = (sA, sA, sA); ast.rotation_euler = (0.9 + 0.10 * (tt + 2.53), 0.35, 1.2 + 0.16 * (tt + 2.53))
+        flo.rotation_euler = (-(f) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
+        hot = clamp((u - 0.62) / 0.38); bh.location = ast.location + f * 0.55; hs = 0.80 + 0.28 * hot; bh.scale = (hs, hs, hs); P['bhE'].default_value = 90.0 * hot ** 1.5
+        if hot <= 0: hide(bh)
+        cd.clip_start = 0.02; set_cam(C, f, up, 50); return
+    if g < 200 and SHOT != 'impact2':                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth
         u = clamp(tt / 2.5333); s_ = lerp(1.60, 1.22, eio(u)); C = (D + s_ * T) * K
         f0 = (-C).normalized(); r = f0.cross(Vector((0, 0, 1))).normalized(); up = r.cross(f0)
         f = (f0 * math.cos(rad(11)) - r * math.sin(rad(11))).normalized(); r2 = f.cross(up).normalized(); up2 = r2.cross(f)
@@ -224,12 +234,15 @@ def setup(g):
         flo.rotation_euler = (-(f) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
         set_cam(C, f, up, 50)
     else:                                                 # ---------- SHOT 3: impact seen from orbit (time-compressed)
-        hide(ast); tp = tt - 7.0; T0 = 1.9; T1 = 2.6      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
+        hide(ast); T0 = 1.9; T1 = 2.6; I2 = SHOT == 'impact2'; tp = (T0 + tt * 0.31) if I2 else (tt - 7.0)      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
         z = eout(clamp((tp - T1) / 0.45)); drift = clamp((tp - T1) / 2.0); el = lerp(38, 60, z)
         hdir = (0.25 * E - 0.97 * N).normalized(); cdir = (math.sin(rad(el)) * D + math.cos(rad(el)) * hdir).normalized()
         dist = lerp(lerp(1150, 800, eio(clamp(tp / T1))), 2050 + 260 * drift, z)
         tgt = D * K * (1 - 0.72 * z) + D * 110 * (1 - z); pos = D * K + cdir * dist
-        set_cam(pos, tgt - pos, D, 48)
+        if I2:                                            # low oblique orbit view: the fireball on the curve of the Earth, camera pulling back
+            u2 = clamp(tt / 8.4); hd2 = (-0.80 * E - 0.60 * N).normalized(); el2 = rad(lerp(17, 24, u2)); cdir = (math.sin(el2) * D + math.cos(el2) * hd2).normalized()
+            pos = D * K + cdir * lerp(430, 760, eio(u2) ** 0.8); tgt = D * (K + 10) - hd2 * lerp(40, 10, u2); set_cam(pos, tgt - pos, D, 44)
+        else: set_cam(pos, tgt - pos, D, 48)
         if tp < T0:                                       # bolide coming down the 60 deg trajectory
             a = clamp(tp / T0); sb = lerp(1500, 6, a); hp = D * K + T * sb
             bh.location = hp; bh.scale = (6.5, 6.5, 6.5); P['bhE'].default_value = 140.0
@@ -248,5 +261,5 @@ def setup(g):
 
 os.makedirs(OUT, exist_ok=True)
 for g in frames:
-    t1 = time.time(); setup(g); sc.render.filepath = os.path.join(OUT, ('m_%04d.png' if SHOT == 'moon' else 'f_%04d.png') % g); bpy.ops.render.render(write_still=True)
+    t1 = time.time(); setup(g); sc.render.filepath = os.path.join(OUT, ({'moon': 'm_%04d.png', 'entry': 'e_%04d.png', 'impact2': 'i_%04d.png'}.get(SHOT, 'f_%04d.png')) % g); bpy.ops.render.render(write_still=True)
     print('FRAME', g, 'SECONDS', round(time.time() - t1, 1), flush=True)

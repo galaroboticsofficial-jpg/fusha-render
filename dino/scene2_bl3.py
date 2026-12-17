@@ -11,7 +11,7 @@ for part in FR.split(','):
 DUR = 4.4667         # seconds this scene is on screen (local frames 0..133)
 SKY_ROT = math.radians(float(os.environ.get('SKY_ROT', '-116')))
 rad = math.radians; lerp = lambda a_, b_, u: a_ + (b_ - a_) * u; clamp = lambda x, lo=0.0, hi=1.0: max(lo, min(hi, x)); eio = lambda u: u * u * (3 - 2 * u)
-random.seed(66); HERD = os.environ.get('SHOT', '') == 'herd'
+random.seed(66); SHOT = os.environ.get('SHOT', ''); HERD = SHOT == 'herd'; SEA = SHOT in ('coast', 'wave')
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = True
@@ -33,6 +33,7 @@ RIV_Y = 38.0; RIV_W = 9.5
 def yc(x): return RIV_Y + 3.0 * math.sin(x / 38.0) + 1.0 * math.sin(x / 13.0 + 1.0)
 def hgt(x, y):
     d = abs(y - yc(x)) - RIV_W                                   # >0 outside the channel
+    if SEA and y > yc(x): d = -1.0                              # open sea beyond the near shore
     n = 0.35 * math.sin(x * 0.11 + y * 0.07) + 0.22 * math.sin(x * 0.23 - y * 0.19 + 1.3) + 0.12 * math.sin(x * 0.57 + y * 0.43)
     if d < 0: return -1.4 + 0.25 * n
     bank = 1.0 - math.exp(-d / 3.2)                              # shore slope
@@ -73,10 +74,10 @@ nm = N_.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.2; L
 ground.data.materials.append(mg)
 
 # ---------------------------------------------------------------- river (mirror water with slow ripples)
-bpy.ops.mesh.primitive_plane_add(size=1); water = bpy.context.object; water.scale = (520, 340, 1); water.location = (0, 160, -0.62)
+bpy.ops.mesh.primitive_plane_add(size=1); water = bpy.context.object; water.scale = ((60000, 60000, 1) if SEA else (520, 340, 1)); water.location = ((0, 29000, -0.62) if SEA else (0, 160, -0.62))
 mw = bpy.data.materials.new('water'); mw.use_nodes = True; N_ = mw.node_tree.nodes; L_ = mw.node_tree.links; bw = N_['Principled BSDF']; tcw = N_.new('ShaderNodeTexCoord')
 bw.inputs['Base Color'].default_value = (0.012, 0.018, 0.016, 1); bw.inputs['Roughness'].default_value = 0.025; bw.inputs['IOR'].default_value = 1.33
-mpw = N_.new('ShaderNodeMapping'); L_.new(tcw.outputs['Object'], mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = (500 * 0.9, 340 * 2.6, 1)
+mpw = N_.new('ShaderNodeMapping'); L_.new(tcw.outputs['Object'], mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = ((60000 * 0.55, 60000 * 1.6, 1) if SEA else (500 * 0.9, 340 * 2.6, 1))
 nw = N_.new('ShaderNodeTexNoise'); nw.noise_dimensions = '4D'; nw.inputs['Scale'].default_value = 1.0; nw.inputs['Detail'].default_value = 3; nw.inputs['Roughness'].default_value = 0.55; L_.new(mpw.outputs[0], nw.inputs['Vector'])
 bwp = N_.new('ShaderNodeBump'); bwp.inputs['Strength'].default_value = 0.09; bwp.inputs['Distance'].default_value = 1.0; L_.new(nw.outputs[0], bwp.inputs['Height']); L_.new(bwp.outputs[0], bw.inputs['Normal'])
 water.data.materials.append(mw); WATER_W = nw.inputs['W']
@@ -105,9 +106,12 @@ print('heights', round(t2h, 2), round(t1h, 2), round(shh, 2), round(fh, 2), roun
 for i in range(110):                                        # far-bank tree line and ridge
     x = random.uniform(-230, 230); far = random.uniform(26, 180); y = yc(x) + RIV_W + far
     if abs(x - 4) < 30 and far < 46 and i % 4: continue      # keep a clearing behind the herd
+    if SEA: continue
     src, h0 = (t2, t2h) if random.random() < 0.6 else (t1, t1h); inst(src, h0, x, y, random.uniform(11, 21))
 for i in range(46):                                         # shrubs along both shores
-    x = random.uniform(-150, 150); side = random.choice((-1, 1)); y = yc(x) + side * (RIV_W + random.uniform(3.5, 16)); inst(shr, shh, x, y, random.uniform(1.0, 2.6))
+    x = random.uniform(-150, 150); side = random.choice((-1, 1)); y = yc(x) + side * (RIV_W + random.uniform(3.5, 16))
+    if SEA and side > 0: continue
+    inst(shr, shh, x, y, random.uniform(1.0, 2.6))
 for i in range(26):                                         # foreground plants framing the lower corners only
     x = random.choice((-1, 1)) * random.uniform(3.4, 9.5); y = random.uniform(21.5, 27.0)
     inst(fern, fh, x, y, random.uniform(0.35, 0.7))
@@ -161,12 +165,57 @@ cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'VERTICAL'; cd.clip_start = 0.
 def set_cam(pos, tgt, fov):
     fw = (tgt - pos).normalized(); up = Vector((0, 0, 1)); rt = fw.cross(up).normalized(); up2 = rt.cross(fw); cd.angle_y = rad(fov)
     co.matrix_world = Matrix(((rt.x, up2.x, -fw.x, pos.x), (rt.y, up2.y, -fw.y, pos.y), (rt.z, up2.z, -fw.z, pos.z), (0, 0, 0, 1)))
+if SEA:
+    for k_, o_ in D_.items(): o_.location = (0, 0, -900)
+    nsy = lambda x: yc(x) - RIV_W
+    D_['ed0'].location = (-9.0, nsy(-9) - 1.2, hgt(-9, nsy(-9) - 1.2) - 0.04); D_['ed1'].location = (-15.5, nsy(-15.5) - 2.6, hgt(-15.5, nsy(-15.5) - 2.6) - 0.04)
+    # ---------------- megatsunami wall (SHOT=wave): a long ridge of water with a foaming crest, far out, coming in
+    bmw = bmesh.new(); WNX, WNY = 400, 60; wv = []
+    for j in range(WNY + 1):
+        for i in range(WNX + 1):
+            u_ = i / WNX; v_ = j / WNY; x = -1.0 + 2.0 * u_; p = v_                    # p: 0 front foot .. 1 back
+            z = math.exp(-((p - 0.42) / 0.20) ** 2) if p > 0.42 else math.exp(-((p - 0.42) / 0.13) ** 2)
+            wv.append(bmw.verts.new((x, p - 0.42, z)))
+    for j in range(WNY):
+        for i in range(WNX):
+            k = j * (WNX + 1) + i; bmw.faces.new((wv[k], wv[k + 1], wv[k + WNX + 2], wv[k + WNX + 1]))
+    wm = bpy.data.meshes.new('wave'); bmw.to_mesh(wm); bmw.free(); wave = bpy.data.objects.new('wave', wm); sc.collection.objects.link(wave)
+    for p_ in wm.polygons: p_.use_smooth = True
+    txw = bpy.data.textures.new('wn', 'CLOUDS'); txw.noise_scale = 0.06; txw.noise_depth = 5
+    dw = wave.modifiers.new('d', 'DISPLACE'); dw.texture = txw; dw.texture_coords = 'LOCAL'; dw.strength = 0.07; dw.mid_level = 0.5
+    mwv = bpy.data.materials.new('wavemat'); mwv.use_nodes = True; n = mwv.node_tree.nodes; l = mwv.node_tree.links; bwv = n['Principled BSDF']; tcv = n.new('ShaderNodeTexCoord'); spv = n.new('ShaderNodeSeparateXYZ'); l.new(tcv.outputs['Object'], spv.inputs[0])
+    nv = n.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 14.0; nv.inputs['Detail'].default_value = 8; nv.inputs['Roughness'].default_value = 0.7; l.new(tcv.outputs['Object'], nv.inputs['Vector'])
+    ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; l.new(nv.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.5; l.new(spv.outputs['Z'], ad.inputs[2])
+    rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = 0.86; rp.color_ramp.elements[0].color = (0.012, 0.022, 0.026, 1); rp.color_ramp.elements[1].position = 1.12; rp.color_ramp.elements[1].color = (0.82, 0.86, 0.88, 1); l.new(ad.outputs[0], rp.inputs[0])
+    l.new(rp.outputs[0], bwv.inputs['Base Color']); rr_ = n.new('ShaderNodeMapRange'); rr_.inputs['To Min'].default_value = 0.06; rr_.inputs['To Max'].default_value = 0.85; l.new(rp.outputs[0], rr_.inputs['Value']); l.new(rr_.outputs[0], bwv.inputs['Roughness'])
+    bpv = n.new('ShaderNodeBump'); bpv.inputs['Strength'].default_value = 0.5; bpv.inputs['Distance'].default_value = 0.03; l.new(nv.outputs[0], bpv.inputs['Height']); l.new(bpv.outputs[0], bwv.inputs['Normal'])
+    wave.data.materials.append(mwv); wave.location = (0, 0, -900)
 BASE = {k: (o.location.copy(), o.rotation_euler.copy()) for k, o in D_.items()}
 
 def setup(lf):
     ls = lf / 30.0; u = clamp(ls / (10.0 if HERD else DUR))
     cz = hgt(0, 19) + 2.0 + 0.2 * eio(u); set_cam(Vector((-1.0 + 1.4 * eio(u), 18.0 + 2.4 * u, cz)), Vector((1.5, 62.0, 4.6 + 0.8 * u)), 34.0)
     k = clamp((ls - 0.55) / (DUR - 0.55)); ke = k ** 1.6; on = clamp((ls - 0.55) / 0.3)
+    if SHOT == 'coast':                                      # the Gulf shore: a second sun falls to the horizon, then the flash (9.6 s)
+        u = clamp(ls / 9.6); cz = hgt(0, 19) + 1.9; set_cam(Vector((-2.0 + 1.5 * u, 17.0 + 1.0 * u, cz)), Vector((-4.0, 80.0, 5.2 - 1.4 * u)), 38.0)
+        el = rad(lerp(21.0, 0.6, u ** 1.25)); az = rad(lerp(-22.0, -9.0, u)); fd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+        R = 3000.0; k2 = u ** 1.4; r_ = R * math.tan(rad(lerp(0.5, 2.4, k2)) / 2); fl = clamp((ls - 9.0) / 0.5)
+        fbo.location = fd * R; fbo.scale = (r_, r_, r_); FB_E.default_value = lerp(160, 1800, k2)
+        tdu = (fd + Vector((-0.30, -0.10, 0.52))).normalized(); tro.rotation_quaternion = tdu.to_track_quat('Z', 'Y'); Lt = R * math.tan(rad(lerp(7, 15, k2)))
+        tro.location = fd * R + tdu * (Lt / 2); tro.scale = (r_ * 0.8, r_ * 0.8, Lt); TR_E.default_value = lerp(30, 200, k2)
+        hr = r_ * lerp(3.0, 4.2, k2) * (1 + 14 * fl); halo.location = fd * (R * 0.98); halo.scale = (hr, hr, hr); HALO_E.default_value = lerp(1.6, 9.0, k2) * (1 + 6 * fl)
+        lo.rotation_euler = fd.to_track_quat('Z', 'Y').to_euler(); ld.energy = lerp(0.5, 12.0, k2) * (1 + 5 * fl); WATER_W.default_value = ls * 0.35
+        for i, kn in enumerate(('ed0', 'ed1')): D_[kn].rotation_euler = (BASE[kn][1].x, rad(lerp(-1.5, 2.0, eio(clamp((ls - 2.0 - i) / 1.0)))), BASE[kn][1].z)
+        return
+    if SHOT == 'wave':                                       # megatsunami: a wall of water climbs over the horizon and comes in (14 s)
+        u = clamp(ls / 14.0); cz = hgt(0, 19) + 2.2; set_cam(Vector((1.0, 17.0, cz + 0.6 * u)), Vector((0.0, 90.0, cz + lerp(3.0, 13.0, eio(u)))), lerp(36.0, 40.0, u))
+        for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
+        ld.energy = 0.0; WATER_W.default_value = ls * 0.6
+        dist = lerp(5200.0, 1500.0, u ** 0.9); H = lerp(170.0, 560.0, eio(u)); wave.location = (0, dist, -0.8); wave.scale = (9000.0, lerp(1400.0, 900.0, u), H)
+        txw.noise_scale = 0.06; dw.strength = 0.07
+        sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.55 * u
+        for kn in ('ed0', 'ed1'): D_[kn].location = (0, 0, -900)
+        return
     if HERD:                                                 # calm morning, long lens, slow sideways track; no fireball
         on = 0.0; cz = hgt(0, 20) + 1.5; set_cam(Vector((-7.0 + 6.0 * u, 20.0, cz)), Vector((-2.0 + 5.0 * u, 62.0, 3.6)), 24.0)
     R = 3000.0; ang = rad(lerp(0.55, 3.4, ke)); r_ = R * math.tan(ang / 2)
@@ -186,5 +235,5 @@ def setup(lf):
 
 os.makedirs(OUT, exist_ok=True)
 for lf in frames:
-    t1_ = time.time(); setup(lf); sc.render.filepath = os.path.join(OUT, ('h_%04d.png' if HERD else 'f_%04d.png') % (lf + OFF)); bpy.ops.render.render(write_still=True)
+    t1_ = time.time(); setup(lf); sc.render.filepath = os.path.join(OUT, ({'herd': 'h_%04d.png', 'coast': 'c_%04d.png', 'wave': 'w_%04d.png'}.get(SHOT, 'f_%04d.png')) % (lf + OFF)); bpy.ops.render.render(write_still=True)
     print('FRAME', lf, 'SECONDS', round(time.time() - t1_, 1), flush=True)

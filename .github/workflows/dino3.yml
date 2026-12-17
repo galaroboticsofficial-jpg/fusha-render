@@ -28,11 +28,11 @@ jobs:
           import subprocess, os
           L = [l.split() for l in open('dino/jobs3.txt') if l.strip() and not l.startswith('#')]
           mine = L[int(os.environ['PART'])::17]
-          m = [x[1] for x in mine if x[0] == 'm']; h = [x[1] for x in mine if x[0] == 'h']
-          res = open('dino/res.txt').read().split(); print('moon', m, 'herd', h, flush=True)
-          if m:
+          res = open('dino/res.txt').read().split(); print(mine, flush=True)
+          SP = {'m': 'moon', 'e': 'entry', 'i': 'impact2'}; GR = {'h': 'herd', 'c': 'coast', 'w': 'wave'}
+          if any(x[0] == 'm' for x in mine):
               import bpy
-              for url in ('https://commons.wikimedia.org/wiki/Special:FilePath/Solarsystemscope_texture_8k_moon.jpg', 'https://www.solarsystemscope.com/textures/download/8k_moon.jpg', 'http://planetpixelemporium.com/download/download.php?moonmap4k.jpg', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_4k.tif'):
+              for url in ('https://commons.wikimedia.org/wiki/Special:FilePath/Solarsystemscope_texture_8k_moon.jpg', 'https://www.solarsystemscope.com/textures/download/8k_moon.jpg'):
                   p = 'dino/assets/moon_color.tif'
                   subprocess.run(['curl', '-sL', '-m', '180', '-A', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120', '-o', p, url])
                   ok = False
@@ -42,11 +42,15 @@ jobs:
                   if ok: break
                   if os.path.exists(p): os.remove(p)
               print('MOONMAP', 'HI' if os.path.exists('dino/assets/moon_color.tif') else 'FALLBACK 1024', flush=True)
-              subprocess.run(['python3', 'dino/anim_bl3.py', ','.join(m), 'out', *res, 'dino/assets'], check=True, env=dict(os.environ, SHOT='moon'))
-          if h:
+          for k, shot in SP.items():
+              fr = [x[1] for x in mine if x[0] == k]
+              if fr: subprocess.run(['python3', 'dino/anim_bl3.py', ','.join(fr), 'out', *res, 'dino/assets'], check=True, env=dict(os.environ, SHOT=shot))
+          if any(x[0] in GR for x in mine):
               subprocess.run(['python3', 'dino/fetch_ph.py', 'ph_assets'], check=True)
               subprocess.run('mkdir -p ph_assets/sil && cp dino/sil/*.png ph_assets/sil/', shell=True, check=True)
-              subprocess.run(['python3', 'dino/scene2_bl3.py', ','.join(h), 'out', *res, 'ph_assets', '0'], check=True, env=dict(os.environ, SHOT='herd'))
+          for k, shot in GR.items():
+              fr = [x[1] for x in mine if x[0] == k]
+              if fr: subprocess.run(['python3', 'dino/scene2_bl3.py', ','.join(fr), 'out', *res, 'ph_assets', '0'], check=True, env=dict(os.environ, SHOT=shot))
           PY
       - uses: actions/upload-artifact@v4
         if: always()
