@@ -1,0 +1,52 @@
+name: dino-frames
+on:
+  push:
+    branches: [dino-blender]
+    paths: ['dino/jobs3.txt']
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: deps
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq libxxf86vm1 libxfixes3 libxi6 libxkbcommon0 libsm6 libgl1 libegl1 libxrender1 > /dev/null) || true
+          pip install -q bpy==5.3.1
+      - name: render
+        env:
+          PART: ${{ matrix.i }}
+        run: |
+          python3 - <<'PY'
+          import subprocess, os
+          L = [l.split() for l in open('dino/jobs3.txt') if l.strip() and not l.startswith('#')]
+          mine = L[int(os.environ['PART'])::17]
+          m = [x[1] for x in mine if x[0] == 'm']; h = [x[1] for x in mine if x[0] == 'h']
+          res = open('dino/res.txt').read().split(); print('moon', m, 'herd', h, flush=True)
+          if m:
+              for name, url in (('moon_color.tif', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_4k.tif'), ('moon_disp.tif', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif')):
+                  p = 'dino/assets/' + name
+                  subprocess.run(['curl', '-sL', '-m', '180', '-o', p, url])
+                  ok = os.path.exists(p) and os.path.getsize(p) > 3_000_000
+                  print(name, os.path.getsize(p) if os.path.exists(p) else 0, 'OK' if ok else 'FALLBACK', flush=True)
+                  if not ok and os.path.exists(p): os.remove(p)
+              subprocess.run(['python3', 'dino/anim_bl3.py', ','.join(m), 'out', *res, 'dino/assets'], check=True, env=dict(os.environ, SHOT='moon'))
+          if h:
+              subprocess.run(['python3', 'dino/fetch_ph.py', 'ph_assets'], check=True)
+              subprocess.run('mkdir -p ph_assets/sil && cp dino/sil/*.png ph_assets/sil/', shell=True, check=True)
+              subprocess.run(['python3', 'dino/scene2_bl3.py', ','.join(h), 'out', *res, 'ph_assets', '0'], check=True, env=dict(os.environ, SHOT='herd'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.i }}
+          path: out
+          if-no-files-found: ignore
+          retention-days: 3
