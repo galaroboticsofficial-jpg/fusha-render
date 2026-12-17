@@ -216,13 +216,13 @@ def setup(g):
         ast.visible_shadow = False
         cd.clip_end = K * 80; set_cam(pos, fw, upm, 24); return
     if SHOT == 'entry':                           # ---------- ENTRY: over the rock's shoulder, the Earth fills the sky, the air starts to burn (12 s)
-        u = clamp(tt / 12.0); s_ = lerp(1.22, 0.085, eio(u) ** 0.8); C = (D + s_ * T) * K
+        u = clamp(tt / 12.0); s_ = lerp(1.22, 0.17, eio(u) ** 0.8); C = (D + s_ * T) * K
         f0 = (-C).normalized(); r = f0.cross(Vector((0, 0, 1))).normalized(); up = r.cross(f0)
         f = (f0 * math.cos(rad(9)) - r * math.sin(rad(9))).normalized(); r2 = f.cross(up).normalized(); up2 = r2.cross(f)
         e = eio(u); px, py, pz = lerp(-1.33, -0.75, e), lerp(-0.74, -0.42, e), lerp(3.70, 4.6, e)
         ast.location = C + r2 * px + up2 * py + f * pz; ast.scale = (sA, sA, sA); ast.rotation_euler = (0.9 + 0.10 * (tt + 2.53), 0.35, 1.2 + 0.16 * (tt + 2.53))
         flo.rotation_euler = (-(f) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
-        hot = clamp((u - 0.62) / 0.38); bh.location = ast.location + f * 0.55; hs = 0.80 + 0.28 * hot; bh.scale = (hs, hs, hs); P['bhE'].default_value = 90.0 * hot ** 1.5
+        hot = clamp((u - 0.62) / 0.38); bh.location = ast.location + f * 0.62; hs = 0.74 + 0.10 * hot; bh.scale = (hs, hs, hs); P['bhE'].default_value = 26.0 * hot ** 1.5
         if hot <= 0: hide(bh)
         cd.clip_start = 0.02; set_cam(C, f, up, 50); return
     if g < 200 and SHOT != 'impact2':                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth

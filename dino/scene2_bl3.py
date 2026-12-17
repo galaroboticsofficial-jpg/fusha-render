@@ -168,27 +168,27 @@ def set_cam(pos, tgt, fov):
 if SEA:
     for k_, o_ in D_.items(): o_.location = (0, 0, -900)
     nsy = lambda x: yc(x) - RIV_W
-    D_['ed0'].location = (-9.0, nsy(-9) - 1.2, hgt(-9, nsy(-9) - 1.2) - 0.04); D_['ed1'].location = (-15.5, nsy(-15.5) - 2.6, hgt(-15.5, nsy(-15.5) - 2.6) - 0.04)
+    D_['ed0'].location = (-30.0, nsy(-30) - 1.0, hgt(-30, nsy(-30) - 1.0) - 0.04); D_['ed1'].location = (-42.0, nsy(-42) - 2.2, hgt(-42, nsy(-42) - 2.2) - 0.04)
     # ---------------- megatsunami wall (SHOT=wave): a long ridge of water with a foaming crest, far out, coming in
     bmw = bmesh.new(); WNX, WNY = 400, 60; wv = []
     for j in range(WNY + 1):
         for i in range(WNX + 1):
             u_ = i / WNX; v_ = j / WNY; x = -1.0 + 2.0 * u_; p = v_                    # p: 0 front foot .. 1 back
-            z = math.exp(-((p - 0.42) / 0.20) ** 2) if p > 0.42 else math.exp(-((p - 0.42) / 0.13) ** 2)
-            wv.append(bmw.verts.new((x, p - 0.42, z)))
+            z = math.exp(-((p - 0.42) / 0.26) ** 2) if p > 0.42 else math.exp(-((p - 0.42) / 0.085) ** 2) ** 0.8
+            wv.append(bmw.verts.new((x, p - 0.42 + 0.9 * x * x, z)))
     for j in range(WNY):
         for i in range(WNX):
             k = j * (WNX + 1) + i; bmw.faces.new((wv[k], wv[k + 1], wv[k + WNX + 2], wv[k + WNX + 1]))
     wm = bpy.data.meshes.new('wave'); bmw.to_mesh(wm); bmw.free(); wave = bpy.data.objects.new('wave', wm); sc.collection.objects.link(wave)
     for p_ in wm.polygons: p_.use_smooth = True
     txw = bpy.data.textures.new('wn', 'CLOUDS'); txw.noise_scale = 0.06; txw.noise_depth = 5
-    dw = wave.modifiers.new('d', 'DISPLACE'); dw.texture = txw; dw.texture_coords = 'LOCAL'; dw.strength = 0.07; dw.mid_level = 0.5
+    dw = wave.modifiers.new('d', 'DISPLACE'); dw.texture = txw; dw.texture_coords = 'LOCAL'; dw.strength = 0.11; dw.mid_level = 0.5
     mwv = bpy.data.materials.new('wavemat'); mwv.use_nodes = True; n = mwv.node_tree.nodes; l = mwv.node_tree.links; bwv = n['Principled BSDF']; tcv = n.new('ShaderNodeTexCoord'); spv = n.new('ShaderNodeSeparateXYZ'); l.new(tcv.outputs['Object'], spv.inputs[0])
-    nv = n.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 14.0; nv.inputs['Detail'].default_value = 8; nv.inputs['Roughness'].default_value = 0.7; l.new(tcv.outputs['Object'], nv.inputs['Vector'])
+    nv = n.new('ShaderNodeTexNoise'); nv.inputs['Scale'].default_value = 1.0; nv.inputs['Detail'].default_value = 9; nv.inputs['Roughness'].default_value = 0.72; mpv = n.new('ShaderNodeMapping'); mpv.inputs['Scale'].default_value = (90.0, 30.0, 2.2); l.new(tcv.outputs['Object'], mpv.inputs['Vector']); l.new(mpv.outputs[0], nv.inputs['Vector'])
     ad = n.new('ShaderNodeMath'); ad.operation = 'MULTIPLY_ADD'; l.new(nv.outputs[0], ad.inputs[0]); ad.inputs[1].default_value = 0.5; l.new(spv.outputs['Z'], ad.inputs[2])
-    rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = 0.86; rp.color_ramp.elements[0].color = (0.012, 0.022, 0.026, 1); rp.color_ramp.elements[1].position = 1.12; rp.color_ramp.elements[1].color = (0.82, 0.86, 0.88, 1); l.new(ad.outputs[0], rp.inputs[0])
+    rp = n.new('ShaderNodeValToRGB'); rp.color_ramp.elements[0].position = 0.70; rp.color_ramp.elements[0].color = (0.02, 0.05, 0.06, 1); rp.color_ramp.elements[1].position = 1.02; rp.color_ramp.elements[1].color = (0.82, 0.86, 0.88, 1); l.new(ad.outputs[0], rp.inputs[0])
     l.new(rp.outputs[0], bwv.inputs['Base Color']); rr_ = n.new('ShaderNodeMapRange'); rr_.inputs['To Min'].default_value = 0.06; rr_.inputs['To Max'].default_value = 0.85; l.new(rp.outputs[0], rr_.inputs['Value']); l.new(rr_.outputs[0], bwv.inputs['Roughness'])
-    bpv = n.new('ShaderNodeBump'); bpv.inputs['Strength'].default_value = 0.5; bpv.inputs['Distance'].default_value = 0.03; l.new(nv.outputs[0], bpv.inputs['Height']); l.new(bpv.outputs[0], bwv.inputs['Normal'])
+    bpv = n.new('ShaderNodeBump'); bpv.inputs['Strength'].default_value = 1.0; bpv.inputs['Distance'].default_value = 0.08; l.new(nv.outputs[0], bpv.inputs['Height']); l.new(bpv.outputs[0], bwv.inputs['Normal'])
     wave.data.materials.append(mwv); wave.location = (0, 0, -900)
 BASE = {k: (o.location.copy(), o.rotation_euler.copy()) for k, o in D_.items()}
 
@@ -197,22 +197,22 @@ def setup(lf):
     cz = hgt(0, 19) + 2.0 + 0.2 * eio(u); set_cam(Vector((-1.0 + 1.4 * eio(u), 18.0 + 2.4 * u, cz)), Vector((1.5, 62.0, 4.6 + 0.8 * u)), 34.0)
     k = clamp((ls - 0.55) / (DUR - 0.55)); ke = k ** 1.6; on = clamp((ls - 0.55) / 0.3)
     if SHOT == 'coast':                                      # the Gulf shore: a second sun falls to the horizon, then the flash (9.6 s)
-        u = clamp(ls / 9.6); cz = hgt(0, 19) + 1.9; set_cam(Vector((-2.0 + 1.5 * u, 17.0 + 1.0 * u, cz)), Vector((-4.0, 80.0, 5.2 - 1.4 * u)), 38.0)
-        el = rad(lerp(21.0, 0.6, u ** 1.25)); az = rad(lerp(-22.0, -9.0, u)); fd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
-        R = 3000.0; k2 = u ** 1.4; r_ = R * math.tan(rad(lerp(0.5, 2.4, k2)) / 2); fl = clamp((ls - 9.0) / 0.5)
-        fbo.location = fd * R; fbo.scale = (r_, r_, r_); FB_E.default_value = lerp(160, 1800, k2)
-        tdu = (fd + Vector((-0.30, -0.10, 0.52))).normalized(); tro.rotation_quaternion = tdu.to_track_quat('Z', 'Y'); Lt = R * math.tan(rad(lerp(7, 15, k2)))
-        tro.location = fd * R + tdu * (Lt / 2); tro.scale = (r_ * 0.8, r_ * 0.8, Lt); TR_E.default_value = lerp(30, 200, k2)
-        hr = r_ * lerp(3.0, 4.2, k2) * (1 + 14 * fl); halo.location = fd * (R * 0.98); halo.scale = (hr, hr, hr); HALO_E.default_value = lerp(1.6, 9.0, k2) * (1 + 6 * fl)
-        lo.rotation_euler = fd.to_track_quat('Z', 'Y').to_euler(); ld.energy = lerp(0.5, 12.0, k2) * (1 + 5 * fl); WATER_W.default_value = ls * 0.35
+        u = clamp(ls / 9.6); cz = hgt(0, 19) + 1.9; set_cam(Vector((-2.0 + 1.5 * u, 17.0 + 1.0 * u, cz)), Vector((-8.0, 80.0, 9.0 - 2.0 * u)), 40.0)
+        el = rad(lerp(19.0, 0.8, u ** 1.25)); az = rad(lerp(-16.0, -6.0, u)); fd = Vector((math.sin(az) * math.cos(el), math.cos(az) * math.cos(el), math.sin(el)))
+        R = 3000.0; k2 = u ** 1.4; r_ = R * math.tan(rad(lerp(1.1, 3.6, k2)) / 2); fl = clamp((ls - 9.1) / 0.5)
+        fbo.location = fd * R; fbo.scale = (r_, r_, r_); FB_E.default_value = lerp(600, 2600, k2)
+        tdu = (fd + Vector((-0.30, -0.10, 0.52))).normalized(); tro.rotation_quaternion = tdu.to_track_quat('Z', 'Y'); Lt = R * math.tan(rad(lerp(12, 20, k2)))
+        tro.location = fd * R + tdu * (Lt / 2); tro.scale = (r_ * 0.8, r_ * 0.8, Lt); TR_E.default_value = lerp(90, 320, k2)
+        hr = r_ * lerp(3.0, 4.2, k2) * (1 + 4 * fl); halo.location = fd * (R * 0.98); halo.scale = (hr, hr, hr); HALO_E.default_value = lerp(1.6, 9.0, k2) * (1 + 2 * fl)
+        lo.rotation_euler = fd.to_track_quat('Z', 'Y').to_euler(); ld.energy = lerp(0.5, 12.0, k2) * (1 + 1.5 * fl); WATER_W.default_value = ls * 0.35
         for i, kn in enumerate(('ed0', 'ed1')): D_[kn].rotation_euler = (BASE[kn][1].x, rad(lerp(-1.5, 2.0, eio(clamp((ls - 2.0 - i) / 1.0)))), BASE[kn][1].z)
         return
     if SHOT == 'wave':                                       # megatsunami: a wall of water climbs over the horizon and comes in (14 s)
         u = clamp(ls / 14.0); cz = hgt(0, 19) + 2.2; set_cam(Vector((1.0, 17.0, cz + 0.6 * u)), Vector((0.0, 90.0, cz + lerp(3.0, 13.0, eio(u)))), lerp(36.0, 40.0, u))
         for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
         ld.energy = 0.0; WATER_W.default_value = ls * 0.6
-        dist = lerp(5200.0, 1500.0, u ** 0.9); H = lerp(170.0, 560.0, eio(u)); wave.location = (0, dist, -0.8); wave.scale = (9000.0, lerp(1400.0, 900.0, u), H)
-        txw.noise_scale = 0.06; dw.strength = 0.07
+        dist = lerp(4600.0, 1250.0, u ** 0.9); H = lerp(260.0, 640.0, eio(u)); wave.location = (0, dist, -0.8); wave.scale = (7000.0, lerp(1500.0, 1000.0, u), H)
+        txw.noise_scale = 0.06; dw.strength = 0.11
         sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.55 * u
         for kn in ('ed0', 'ed1'): D_[kn].location = (0, 0, -900)
         return
