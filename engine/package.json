@@ -1,0 +1,28 @@
+{
+  "name": "dossier-pro-engine",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "check": "tsc -p ."
+  },
+  "dependencies": {
+    "@fontsource/courier-prime": "5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/libre-baskerville": "5.3.0",
+    "@fontsource/special-elite": "^5.3.1",
+    "@remotion/bundler": "4.0.250",
+    "@remotion/cli": "4.0.250",
+    "@remotion/lambda": "^4.0.250",
+    "@remotion/noise": "4.0.250",
+    "@remotion/renderer": "4.0.250",
+    "d3-geo": "3.1.2",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.250"
+  },
+  "devDependencies": {
+    "@types/d3-geo": "3.1.1",
+    "@types/react": "18.3.31",
+    "typescript": "5.5.4"
+  }
+}

@@ -1,0 +1,509 @@
+{
+ "duration": 231.8,
+ "ev": {
+  "L_0903": {
+   "kind": "type",
+   "t": 128.68,
+   "cps": 30,
+   "text": "09:03 · SOUTH TOWER"
+  },
+  "L_aa77": {
+   "kind": "type",
+   "t": 140.43,
+   "cps": 22,
+   "text": "AA 77"
+  },
+  "L_0937": {
+   "kind": "type",
+   "t": 138.69,
+   "cps": 30,
+   "text": "09:37 · THE PENTAGON"
+  },
+  "L_0945": {
+   "kind": "type",
+   "t": 154.39,
+   "cps": 34,
+   "text": "09:45 · US AIRSPACE CLOSED"
+  },
+  "L_4500": {
+   "kind": "type",
+   "t": 162.74,
+   "cps": 30,
+   "text": "4,500+ AIRCRAFT"
+  },
+  "L_700": {
+   "kind": "type",
+   "t": 166.87,
+   "cps": 26,
+   "text": "700 IN 4 MIN"
+  },
+  "L_1216": {
+   "kind": "type",
+   "t": 169.95,
+   "cps": 14,
+   "text": "12:16"
+  },
+  "L_gander": {
+   "kind": "type",
+   "t": 176.83,
+   "cps": 32,
+   "text": "GANDER, NEWFOUNDLAND"
+  },
+  "L_38": {
+   "kind": "type",
+   "t": 180.38,
+   "cps": 36,
+   "text": "38 AIRLINERS · ~7,000 PEOPLE"
+  },
+  "L_ua93": {
+   "kind": "type",
+   "t": 188.71,
+   "cps": 28,
+   "text": "UA 93 · +25 MIN"
+  },
+  "L_0928": {
+   "kind": "type",
+   "t": 192.96,
+   "cps": 24,
+   "text": "09:28 · OHIO"
+  },
+  "L_37": {
+   "kind": "type",
+   "t": 202.87,
+   "cps": 20,
+   "text": "37 CALLS"
+  },
+  "L_0957": {
+   "kind": "type",
+   "t": 208.51,
+   "cps": 14,
+   "text": "09:57"
+  },
+  "L_1003": {
+   "kind": "type",
+   "t": 217.01,
+   "cps": 32,
+   "text": "10:03 · SHANKSVILLE, PA"
+  },
+  "L_dc": {
+   "kind": "type",
+   "t": 229.5,
+   "cps": 30,
+   "text": "WASHINGTON < 20 MIN"
+  }
+ },
+ "flips": {
+  "ff": {
+   "t0": 0,
+   "t1": 0
+  }
+ },
+ "sfx": [
+  {
+   "name": "paper",
+   "t": 127.32,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 127.72,
+   "gain": -21
+  },
+  {
+   "name": "ink",
+   "t": 131.63,
+   "gain": -18
+  },
+  {
+   "name": "rotor",
+   "t": 133.41,
+   "gain": -26
+  },
+  {
+   "name": "pen",
+   "t": 138.89,
+   "gain": -20
+  },
+  {
+   "name": "jet",
+   "t": 138.99,
+   "gain": -24
+  },
+  {
+   "name": "pen",
+   "t": 140.94,
+   "gain": -20
+  },
+  {
+   "name": "paper",
+   "t": 142.3,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 142.6,
+   "gain": -21
+  },
+  {
+   "name": "ink",
+   "t": 142.51,
+   "gain": -18
+  },
+  {
+   "name": "pin",
+   "t": 165.86,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 165.98,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.1,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.22,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.34,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.46,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.58,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.7,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.82,
+   "gain": -26
+  },
+  {
+   "name": "pin",
+   "t": 166.94,
+   "gain": -26
+  },
+  {
+   "name": "clock",
+   "t": 169.6,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 169.72,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 169.84,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 169.96,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 170.08,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 170.2,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 170.32,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 170.44,
+   "gain": -24
+  },
+  {
+   "name": "jet",
+   "t": 174.33,
+   "gain": -28
+  },
+  {
+   "name": "gull",
+   "t": 175.33,
+   "gain": -26
+  },
+  {
+   "name": "pen",
+   "t": 185.02,
+   "gain": -20
+  },
+  {
+   "name": "jet",
+   "t": 185.22,
+   "gain": -24
+  },
+  {
+   "name": "pen",
+   "t": 195.25,
+   "gain": -19
+  },
+  {
+   "name": "paper",
+   "t": 197.32,
+   "gain": -21
+  },
+  {
+   "name": "tick",
+   "t": 201.19,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.25,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.31,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.37,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.43,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.49,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.55,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.61,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.67,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.73,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.79,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.85,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.91,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 201.97,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.03,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.09,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.15,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.21,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.27,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.33,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.39,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.45,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.51,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.57,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.63,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.69,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.75,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.81,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.87,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.93,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 202.99,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.05,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.11,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.17,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.23,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.29,
+   "gain": -28
+  },
+  {
+   "name": "tick",
+   "t": 203.35,
+   "gain": -28
+  },
+  {
+   "name": "jet",
+   "t": 207.15,
+   "gain": -20
+  },
+  {
+   "name": "pen",
+   "t": 213.06,
+   "gain": -20
+  },
+  {
+   "name": "impact",
+   "t": 218.82,
+   "gain": -28
+  },
+  {
+   "name": "pen",
+   "t": 229.26,
+   "gain": -20
+  }
+ ],
+ "m": {
+  "p2": 127.4,
+  "south_card": 127.32000000000001,
+  "south_hit": 131.63,
+  "tv": 133.10999999999999,
+  "aa77": 138.59,
+  "aa77_turn": 140.94,
+  "pentagon": 142.29999999999998,
+  "pent_hit": 142.21,
+  "killed": 148.62,
+  "airspace": 153.95999999999998,
+  "dots": 162.33,
+  "land": 165.86,
+  "clock": 169.60000000000002,
+  "empty": 172.64,
+  "gander": 173.32999999999998,
+  "ua93": 184.72,
+  "ua93_hij": 192.96,
+  "turnback": 195.25,
+  "calls": 197.32000000000002,
+  "tally": 201.09,
+  "towers_heard": 205.2,
+  "farm": 206.75,
+  "rush": 210.91,
+  "throw": 212.85999999999999,
+  "crash": 218.82,
+  "quiet": 221.93,
+  "target": 225.14,
+  "measure": 229.26,
+  "end": 231.8
+ }
+}

@@ -1,0 +1,621 @@
+{
+ "duration": 127.4,
+ "ev": {
+  "L_date": {
+   "kind": "type",
+   "t": 0.25,
+   "cps": 34,
+   "text": "TUESDAY · 11 SEP 2001"
+  },
+  "S_fl": {
+   "kind": "type",
+   "t": 0.9,
+   "cps": 18,
+   "text": "AA 11"
+  },
+  "S_rt": {
+   "kind": "type",
+   "t": 1.7,
+   "cps": 22,
+   "text": "BOS → LAX"
+  },
+  "S_tm": {
+   "kind": "type",
+   "t": 2.6,
+   "cps": 14,
+   "text": "07:59"
+  },
+  "L_bos": {
+   "kind": "type",
+   "t": 12.17,
+   "cps": 22,
+   "text": "BOSTON"
+  },
+  "K_aa11": {
+   "kind": "type",
+   "t": 20.64,
+   "cps": 24,
+   "text": "AA 11"
+  },
+  "K_ua175": {
+   "kind": "type",
+   "t": 20.99,
+   "cps": 24,
+   "text": "UA 175"
+  },
+  "K_aa77": {
+   "kind": "type",
+   "t": 21.34,
+   "cps": 24,
+   "text": "AA 77"
+  },
+  "K_ua93": {
+   "kind": "type",
+   "t": 21.69,
+   "cps": 24,
+   "text": "UA 93"
+  },
+  "L_afg": {
+   "kind": "type",
+   "t": 34.71,
+   "cps": 30,
+   "text": "AFGHANISTAN · 1996"
+  },
+  "L_ksm": {
+   "kind": "type",
+   "t": 36.86,
+   "cps": 34,
+   "text": "KHALID SHEIKH MOHAMMED"
+  },
+  "L_obl": {
+   "kind": "type",
+   "t": 38.66,
+   "cps": 30,
+   "text": "OSAMA BIN LADEN"
+  },
+  "L_10": {
+   "kind": "type",
+   "t": 49.97,
+   "cps": 18,
+   "text": "10 PLANES"
+  },
+  "L_ham": {
+   "kind": "type",
+   "t": 60.21,
+   "cps": 30,
+   "text": "HAMBURG, GERMANY"
+  },
+  "L_atta": {
+   "kind": "type",
+   "t": 61.93,
+   "cps": 30,
+   "text": "MOHAMED ATTA"
+  },
+  "L_shehhi": {
+   "kind": "type",
+   "t": 63.23,
+   "cps": 32,
+   "text": "MARWAN AL-SHEHHI"
+  },
+  "L_jarrah": {
+   "kind": "type",
+   "t": 64.59,
+   "cps": 28,
+   "text": "ZIAD JARRAH"
+  },
+  "L_fla": {
+   "kind": "type",
+   "t": 69.48,
+   "cps": 26,
+   "text": "FLORIDA · 2000"
+  },
+  "L_cost": {
+   "kind": "type",
+   "t": 75.13,
+   "cps": 30,
+   "text": "$400,000-500,000"
+  },
+  "C_bos": {
+   "kind": "type",
+   "t": 82.95,
+   "cps": 26,
+   "text": "BOSTON"
+  },
+  "C_aa11": {
+   "kind": "type",
+   "t": 84.71,
+   "cps": 22,
+   "text": "AA 11"
+  },
+  "C_ua175": {
+   "kind": "type",
+   "t": 86.3,
+   "cps": 22,
+   "text": "UA 175"
+  },
+  "C_iad": {
+   "kind": "type",
+   "t": 88.61,
+   "cps": 32,
+   "text": "WASHINGTON DULLES"
+  },
+  "C_aa77": {
+   "kind": "type",
+   "t": 90.59,
+   "cps": 22,
+   "text": "AA 77"
+  },
+  "C_ewr": {
+   "kind": "type",
+   "t": 93.07,
+   "cps": 26,
+   "text": "NEWARK"
+  },
+  "C_ua93": {
+   "kind": "type",
+   "t": 94.47,
+   "cps": 22,
+   "text": "UA 93"
+  },
+  "L_0814": {
+   "kind": "type",
+   "t": 101.43,
+   "cps": 16,
+   "text": "08:14"
+  },
+  "L_att1": {
+   "kind": "type",
+   "t": 110.41,
+   "cps": 34,
+   "text": "BETTY ONG · AMY SWEENEY"
+  },
+  "L_att2": {
+   "kind": "type",
+   "t": 111.31,
+   "cps": 30,
+   "text": "FLIGHT ATTENDANTS"
+  },
+  "L_0846": {
+   "kind": "type",
+   "t": 116.31,
+   "cps": 30,
+   "text": "08:46 · NORTH TOWER"
+  },
+  "L_floors": {
+   "kind": "type",
+   "t": 120.76,
+   "cps": 26,
+   "text": "FLOORS 93-99"
+  }
+ },
+ "flips": {
+  "ff": {
+   "t0": 0,
+   "t1": 0
+  }
+ },
+ "sfx": [
+  {
+   "name": "clock",
+   "t": 0.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 1.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 2.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 3.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 4.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 5.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 6.4,
+   "gain": -24
+  },
+  {
+   "name": "clock",
+   "t": 7.4,
+   "gain": -24
+  },
+  {
+   "name": "paper",
+   "t": 0.3,
+   "gain": -22
+  },
+  {
+   "name": "pen",
+   "t": 3.05,
+   "gain": -22
+  },
+  {
+   "name": "jet",
+   "t": 11.2,
+   "gain": -18
+  },
+  {
+   "name": "gull",
+   "t": 9.0,
+   "gain": -24
+  },
+  {
+   "name": "pen",
+   "t": 16.73,
+   "gain": -18
+  },
+  {
+   "name": "paper",
+   "t": 20.39,
+   "gain": -22
+  },
+  {
+   "name": "paper",
+   "t": 20.74,
+   "gain": -22
+  },
+  {
+   "name": "paper",
+   "t": 21.09,
+   "gain": -22
+  },
+  {
+   "name": "paper",
+   "t": 21.44,
+   "gain": -22
+  },
+  {
+   "name": "paper",
+   "t": 24.05,
+   "gain": -22
+  },
+  {
+   "name": "pen",
+   "t": 24.25,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 24.75,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 27.48,
+   "gain": -22
+  },
+  {
+   "name": "tick",
+   "t": 27.63,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 27.75,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 27.87,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 27.99,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.11,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.23,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.35,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.47,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.59,
+   "gain": -26
+  },
+  {
+   "name": "tick",
+   "t": 28.71,
+   "gain": -26
+  },
+  {
+   "name": "ink",
+   "t": 32.45,
+   "gain": -18
+  },
+  {
+   "name": "paper",
+   "t": 36.71,
+   "gain": -20
+  },
+  {
+   "name": "paper",
+   "t": 38.51,
+   "gain": -20
+  },
+  {
+   "name": "ink",
+   "t": 40.75,
+   "gain": -16
+  },
+  {
+   "name": "paper",
+   "t": 42.18,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 43.48,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 44.71,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 46.33,
+   "gain": -21
+  },
+  {
+   "name": "pin",
+   "t": 50.32,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.4,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.48,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.56,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.64,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.72,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.8,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.88,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 50.96,
+   "gain": -24
+  },
+  {
+   "name": "pin",
+   "t": 51.04,
+   "gain": -24
+  },
+  {
+   "name": "pen",
+   "t": 51.13,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 54.05,
+   "gain": -18
+  },
+  {
+   "name": "stamp",
+   "t": 56.59,
+   "gain": -16
+  },
+  {
+   "name": "paper",
+   "t": 61.78,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 63.08,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 64.44,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 66.2,
+   "gain": -22
+  },
+  {
+   "name": "pen",
+   "t": 67.06,
+   "gain": -19
+  },
+  {
+   "name": "jet",
+   "t": 67.26,
+   "gain": -24
+  },
+  {
+   "name": "jet",
+   "t": 72.11,
+   "gain": -27
+  },
+  {
+   "name": "pen",
+   "t": 78.11,
+   "gain": -21
+  },
+  {
+   "name": "pin",
+   "t": 82.34,
+   "gain": -20
+  },
+  {
+   "name": "pin",
+   "t": 87.9,
+   "gain": -20
+  },
+  {
+   "name": "pin",
+   "t": 92.19,
+   "gain": -20
+  },
+  {
+   "name": "tick",
+   "t": 99.75,
+   "gain": -24
+  },
+  {
+   "name": "tick",
+   "t": 99.9,
+   "gain": -24
+  },
+  {
+   "name": "tick",
+   "t": 100.05,
+   "gain": -24
+  },
+  {
+   "name": "tick",
+   "t": 100.2,
+   "gain": -24
+  },
+  {
+   "name": "jet",
+   "t": 101.27,
+   "gain": -22
+  },
+  {
+   "name": "impact",
+   "t": 103.29,
+   "gain": -26
+  },
+  {
+   "name": "pen",
+   "t": 105.76,
+   "gain": -19
+  },
+  {
+   "name": "paper",
+   "t": 108.19,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 116.1,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 117.59,
+   "gain": -20
+  },
+  {
+   "name": "pen",
+   "t": 120.61,
+   "gain": -18
+  },
+  {
+   "name": "ink",
+   "t": 120.71,
+   "gain": -18
+  }
+ ],
+ "m": {
+  "whip_bos": 7.62,
+  "jet_roll": 11.200000000000001,
+  "jet_lift": 12.05,
+  "back_strip": 14.25,
+  "circle_aa11": 16.73,
+  "desk": 19.84,
+  "tickets": 21.59,
+  "towers": 24.15,
+  "people": 27.63,
+  "story": 30.04,
+  "afg": 32.25,
+  "ksm": 36.71,
+  "obl": 38.51,
+  "afg_ink": 40.75,
+  "plan": 42.18,
+  "pic_pilot": 43.48,
+  "pic_jet": 44.71,
+  "pic_bld": 46.33,
+  "ten": 49.97,
+  "coasts": 51.13,
+  "strike": 54.05,
+  "four": 56.59,
+  "whip_ham": 57.37,
+  "atta": 61.78,
+  "shehhi": 63.08,
+  "jarrah": 64.44,
+  "atl": 66.1,
+  "flew": 67.06,
+  "fla": 70.51,
+  "cost": 73.76,
+  "ne": 77.91000000000001,
+  "men": 79.64,
+  "bos": 82.34,
+  "iad": 87.9,
+  "ewr": 92.19,
+  "fuel": 99.75,
+  "aa11_go": 101.27,
+  "hijack": 103.24,
+  "south": 105.76,
+  "att": 108.19,
+  "tower": 116.1,
+  "draw_tower": 117.59,
+  "floors": 120.51,
+  "accident": 124.03,
+  "end1": 127.4
+ }
+}

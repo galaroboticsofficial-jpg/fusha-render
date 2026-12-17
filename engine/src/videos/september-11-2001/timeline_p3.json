@@ -1,0 +1,156 @@
+{
+ "duration": 325.3,
+ "ev": {
+  "L_0959": {
+   "kind": "type",
+   "t": 239.83,
+   "cps": 26,
+   "text": "09:59 · 56 MIN"
+  },
+  "L_1028": {
+   "kind": "type",
+   "t": 246.1,
+   "cps": 26,
+   "text": "10:28 · 102 MIN"
+  },
+  "L_110": {
+   "kind": "type",
+   "t": 249.16,
+   "cps": 22,
+   "text": "110 FLOORS"
+  },
+  "L_7wtc": {
+   "kind": "type",
+   "t": 251.92,
+   "cps": 24,
+   "text": "17:21 · 7 WTC"
+  },
+  "R_2977": {
+   "kind": "roll",
+   "t": 258.66,
+   "t2": 260.33,
+   "from": 0,
+   "to": 2977
+  },
+  "L_ny": {
+   "kind": "type",
+   "t": 262.88,
+   "cps": 30,
+   "text": "NEW YORK 2,753"
+  },
+  "L_pen": {
+   "kind": "type",
+   "t": 266.03,
+   "cps": 30,
+   "text": "PENTAGON 184"
+  },
+  "L_pa": {
+   "kind": "type",
+   "t": 268.69,
+   "cps": 30,
+   "text": "PENNSYLVANIA 40"
+  },
+  "R_343": {
+   "kind": "roll",
+   "t": 271.96,
+   "t2": 273.09,
+   "from": 0,
+   "to": 343
+  },
+  "L_343": {
+   "kind": "type",
+   "t": 273.42,
+   "cps": 30,
+   "text": "343 FIREFIGHTERS"
+  },
+  "L_tons": {
+   "kind": "type",
+   "t": 280.2,
+   "cps": 30,
+   "text": "1.8 MILLION TONS"
+  }
+ },
+ "flips": {
+  "ff": {
+   "t0": 0,
+   "t1": 0
+  }
+ },
+ "sfx": [
+  {
+   "name": "ink",
+   "t": 241.17,
+   "gain": -22
+  },
+  {
+   "name": "ink",
+   "t": 247.16,
+   "gain": -22
+  },
+  {
+   "name": "pen",
+   "t": 248.49,
+   "gain": -24
+  },
+  {
+   "name": "paper",
+   "t": 250.97,
+   "gain": -22
+  },
+  {
+   "name": "ink",
+   "t": 255.9,
+   "gain": -24
+  },
+  {
+   "name": "paper",
+   "t": 257.02,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 271.14,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 271.44,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 274.84,
+   "gain": -21
+  },
+  {
+   "name": "paper",
+   "t": 278.15,
+   "gain": -21
+  },
+  {
+   "name": "pen",
+   "t": 278.55,
+   "gain": -21
+  }
+ ],
+ "m": {
+  "p3": 231.8,
+  "fall_s": 241.17,
+  "fall_n": 247.16,
+  "ghost": 248.29,
+  "wtc7": 250.97,
+  "fall_7": 255.9,
+  "data": 257.02000000000004,
+  "fire": 271.14,
+  "stairs": 274.84,
+  "debris": 278.15000000000003,
+  "desk": 284.22,
+  "f_fire": 297.89,
+  "f_ctrl": 300.65,
+  "f_town": 304.64,
+  "f_sky": 308.12,
+  "pools": 312.59,
+  "dim": 321.0,
+  "end": 325.3
+ }
+}

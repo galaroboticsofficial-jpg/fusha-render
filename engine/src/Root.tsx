@@ -1,0 +1,26 @@
+import React from "react";
+import { Composition } from "remotion";
+import { SelfTest } from "./selftest/SelfTest";
+import { MapStyles } from "./selftest/MapStyles";
+import { Falklands1982, DURATION as FALK_DUR } from "./videos/_example-falklands-1982/World";
+import { OpenerA, OpenerB, OpenerC } from "./videos/september-11-2001/ChoiceOpener";
+import { Sept11Part1, PART1_END } from "./videos/september-11-2001/Part1";
+import { NePlate, UsPlate, NE_W, NE_H, US_W, US_H } from "./videos/september-11-2001/Plates";
+import { Sept11Part2, Sept11Part2_720, PART2_FRAMES } from "./videos/september-11-2001/Part2";
+import { Sept11Part3_720, PART3_FRAMES } from "./videos/september-11-2001/Part3";
+// VIDEO-REGISTRY: add one <Composition> per video (id = slug in PascalCase, duration from its timeline.json).
+// Videos render MUTED; the studio mix is muxed afterwards (tools/mix_studio.py + ffmpeg), so audio fixes never need a re-render.
+export const Root: React.FC = () => <>
+  <Composition id="SelfTest" component={SelfTest} width={1920} height={1080} fps={30} durationInFrames={120} />
+  <Composition id="MapStyles" component={MapStyles} width={1920} height={1080} fps={30} durationInFrames={180} />
+  <Composition id="ExampleFalklands1982" component={Falklands1982} width={1920} height={1080} fps={30} durationInFrames={FALK_DUR} />
+  <Composition id="OpenerA" component={OpenerA} width={1920} height={1080} fps={30} durationInFrames={120} />
+  <Composition id="OpenerB" component={OpenerB} width={1920} height={1080} fps={30} durationInFrames={120} />
+  <Composition id="OpenerC" component={OpenerC} width={1920} height={1080} fps={30} durationInFrames={120} />
+  <Composition id="Sept11Part1" component={Sept11Part1} width={1920} height={1080} fps={30} durationInFrames={Math.round(PART1_END * 30)} />
+  <Composition id="NePlate" component={NePlate} width={NE_W} height={NE_H} fps={30} durationInFrames={1} />
+  <Composition id="UsPlate" component={UsPlate} width={US_W} height={US_H} fps={30} durationInFrames={1} />
+  <Composition id="Sept11Part2" component={Sept11Part2} width={1920} height={1080} fps={30} durationInFrames={PART2_FRAMES} />
+  <Composition id="Sept11Part2720" component={Sept11Part2_720} width={1280} height={720} fps={30} durationInFrames={PART2_FRAMES} />
+  <Composition id="Sept11Part3720" component={Sept11Part3_720} width={1280} height={720} fps={30} durationInFrames={PART3_FRAMES} />
+</>;
