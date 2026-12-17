@@ -143,7 +143,7 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0); ha
 mh = bpy.data.materials.new('halo'); mh.use_nodes = True; n = mh.node_tree.nodes; l = mh.node_tree.links
 for x_ in list(n): n.remove(x_)
 o_ = n.new('ShaderNodeOutputMaterial'); eh = n.new('ShaderNodeEmission'); eh.inputs['Color'].default_value = (1.0, 0.80, 0.52, 1); th = n.new('ShaderNodeBsdfTransparent'); mxh = n.new('ShaderNodeMixShader'); lwh = n.new('ShaderNodeLayerWeight'); lwh.inputs['Blend'].default_value = 0.5
-iv = n.new('ShaderNodeMath'); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1.0; l.new(lwh.outputs['Facing'], iv.inputs[1]); pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 3.0; l.new(iv.outputs[0], pw.inputs[0])
+iv = n.new('ShaderNodeMath'); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1.0; l.new(lwh.outputs['Facing'], iv.inputs[1]); pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 4.5; l.new(iv.outputs[0], pw.inputs[0])
 ml = n.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = 0.55; l.new(pw.outputs[0], ml.inputs[0])
 l.new(ml.outputs[0], mxh.inputs[0]); l.new(th.outputs[0], mxh.inputs[1]); l.new(eh.outputs[0], mxh.inputs[2]); l.new(mxh.outputs[0], o_.inputs['Surface']); halo.data.materials.append(mh); HALO_E = eh.inputs['Strength']
 bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=1.0, radius2=0.03, depth=1.0, end_fill_type='NOTHING'); tro = bpy.context.object; bpy.ops.object.shade_smooth(); tro.visible_shadow = False
@@ -170,7 +170,7 @@ def setup(lf):
     R = 3000.0; ang = rad(lerp(0.55, 3.4, ke)); r_ = R * math.tan(ang / 2)
     fbo.location = fdir * R; fbo.scale = (r_, r_, r_) if on > 0 else (0.001,) * 3; FB_E.default_value = lerp(120, 1400, ke) * on
     Lt = R * math.tan(rad(lerp(4, 11, ke))); tro.location = fdir * R + tdir * (Lt / 2); tro.scale = (r_ * 0.8, r_ * 0.8, Lt) if on > 0 else (0.001,) * 3; TR_E.default_value = lerp(25, 160, ke) * on
-    halo.location = fdir * (R * 0.98); hr = r_ * lerp(4.5, 6.0, ke); halo.scale = (hr, hr, hr) if on > 0 else (0.001,) * 3; HALO_E.default_value = lerp(6, 40, ke) * on
+    halo.location = fdir * (R * 0.98); hr = r_ * lerp(3.4, 4.6, ke); halo.scale = (hr, hr, hr) if on > 0 else (0.001,) * 3; HALO_E.default_value = lerp(1.6, 9.0, ke) * on
     ld.energy = lerp(0.0, 11.0, ke) * on
     WATER_W.default_value = ls * 0.35
     lift = eio(clamp((ls - 2.3) / 0.7))                      # heads come up when the light changes
