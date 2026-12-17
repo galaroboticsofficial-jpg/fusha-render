@@ -31,12 +31,17 @@ jobs:
           m = [x[1] for x in mine if x[0] == 'm']; h = [x[1] for x in mine if x[0] == 'h']
           res = open('dino/res.txt').read().split(); print('moon', m, 'herd', h, flush=True)
           if m:
-              for name, url in (('moon_color.tif', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_4k.tif'), ('moon_disp.tif', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/ldem_16_uint.tif')):
-                  p = 'dino/assets/' + name
-                  subprocess.run(['curl', '-sL', '-m', '180', '-o', p, url])
-                  ok = os.path.exists(p) and os.path.getsize(p) > 3_000_000
-                  print(name, os.path.getsize(p) if os.path.exists(p) else 0, 'OK' if ok else 'FALLBACK', flush=True)
-                  if not ok and os.path.exists(p): os.remove(p)
+              import bpy
+              for url in ('https://commons.wikimedia.org/wiki/Special:FilePath/Solarsystemscope_texture_8k_moon.jpg', 'https://www.solarsystemscope.com/textures/download/8k_moon.jpg', 'http://planetpixelemporium.com/download/download.php?moonmap4k.jpg', 'https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_poles_4k.tif'):
+                  p = 'dino/assets/moon_color.tif'
+                  subprocess.run(['curl', '-sL', '-m', '180', '-A', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120', '-o', p, url])
+                  ok = False
+                  try:
+                      im = bpy.data.images.load(p); ok = im.size[0] >= 4000; print(url, tuple(im.size), flush=True); bpy.data.images.remove(im)
+                  except Exception as ex: print(url, 'bad', ex, flush=True)
+                  if ok: break
+                  if os.path.exists(p): os.remove(p)
+              print('MOONMAP', 'HI' if os.path.exists('dino/assets/moon_color.tif') else 'FALLBACK 1024', flush=True)
               subprocess.run(['python3', 'dino/anim_bl3.py', ','.join(m), 'out', *res, 'dino/assets'], check=True, env=dict(os.environ, SHOT='moon'))
           if h:
               subprocess.run(['python3', 'dino/fetch_ph.py', 'ph_assets'], check=True)
