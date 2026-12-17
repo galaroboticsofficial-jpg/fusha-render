@@ -56,7 +56,7 @@ zz = t.m('MINIMUM', t.m('MAXIMUM', t.m('DIVIDE', sep.outputs['Z'], K), -1.0), 1.
 uv = N_.new('ShaderNodeCombineXYZ'); L_.new(uu, uv.inputs[0]); L_.new(vv, uv.inputs[1])
 def tex(name, cs='sRGB'):
     n = N_.new('ShaderNodeTexImage'); n.image = img(os.path.join(AD, name), cs); n.interpolation = 'Cubic'; n.extension = 'REPEAT'; L_.new(uv.outputs[0], n.inputs[0]); return n
-tcol = tex('earth66_color.jpg'); tspec = tex('earth66_spec.jpg', 'Non-Color'); tbump = tex('earth66_bump.jpg', 'Non-Color'); tcl = tex('clouds.jpg', 'Non-Color')
+tcol = tex('earth66_color8k.jpg'); tspec = tex('earth66_spec8k.jpg', 'Non-Color'); tbump = tex('earth66_bump8k.jpg', 'Non-Color'); tcl = tex('clouds.jpg', 'Non-Color')
 nrm = N_.new('ShaderNodeVectorMath'); nrm.operation = 'NORMALIZE'; L_.new(tc.outputs['Object'], nrm.inputs[0])
 dt = N_.new('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; L_.new(nrm.outputs[0], dt.inputs[0]); dt.inputs[1].default_value = D
 theta = t.m('ARCCOSINE', t.m('MINIMUM', t.m('MAXIMUM', dt.outputs['Value'], -1.0), 1.0))
@@ -64,8 +64,13 @@ for k_, v_ in (('ringR', 0.0), ('ringW', 0.01), ('ringE', 0.0), ('heatR', 0.02),
 ring = t.m('EXPONENT', t.m('MULTIPLY', t.m('POWER', t.m('ABSOLUTE', t.m('DIVIDE', t.m('SUBTRACT', theta, P['ringR'].outputs[0]), P['ringW'].outputs[0])), 2.0), -1.0))
 heat = t.m('MULTIPLY', t.m('EXPONENT', t.m('MULTIPLY', t.m('DIVIDE', theta, P['heatR'].outputs[0]), -1.0)), P['heatE'].outputs[0])
 clearf = t.m('MINIMUM', t.m('MAXIMUM', t.m('DIVIDE', t.m('SUBTRACT', theta, P['clearR'].outputs[0]), t.m('MULTIPLY_ADD', P['clearR'].outputs[0], 0.25, 1e-4)), 0.0), 1.0)
-cl = t.m('POWER', t.m('MINIMUM', t.m('MULTIPLY', tcl.outputs[0], 1.25), 1.0), 1.3); cl = t.m('MULTIPLY', cl, clearf)
-base = t.mix(t.m('MULTIPLY_ADD', clearf, -0.75, 0.75), tcol.outputs[0], (0.035, 0.02, 0.012, 1))      # scorched ground inside the blast
+def enoise(scale, detail, rough):
+    n = N_.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; L_.new(tc.outputs['Object'], n.inputs['Vector']); return n.outputs[0]
+nd = enoise(0.55, 10, 0.7); nc = enoise(0.22, 12, 0.72); nc2 = enoise(1.3, 6, 0.7)
+cl = t.m('POWER', t.m('MINIMUM', t.m('MULTIPLY', tcl.outputs[0], 1.25), 1.0), 1.3)
+cl = t.m('MINIMUM', t.m('MULTIPLY', t.m('MULTIPLY', cl, t.m('MULTIPLY_ADD', nc, 1.25, 0.42)), t.m('MULTIPLY_ADD', nc2, 0.5, 0.78)), 1.0); cl = t.m('MULTIPLY', cl, clearf)
+dcol = N_.new('ShaderNodeMix'); dcol.data_type = 'RGBA'; dcol.blend_type = 'MULTIPLY'; sock(dcol.inputs, 'Factor_Float').default_value = 0.55; L_.new(tcol.outputs[0], sock(dcol.inputs, 'A_Color')); L_.new(t.m('MULTIPLY_ADD', nd, 1.15, 0.43), sock(dcol.inputs, 'B_Color'))
+base = t.mix(t.m('MULTIPLY_ADD', clearf, -0.75, 0.75), sock(dcol.outputs, 'Result_Color'), (0.035, 0.02, 0.012, 1))      # scorched ground inside the blast
 L_.new(t.mix(cl, base, (0.92, 0.93, 0.95, 1)), bsdf.inputs['Base Color'])
 L_.new(t.m('MAXIMUM', t.m('MULTIPLY_ADD', tspec.outputs[0], -0.62, 0.92), cl), bsdf.inputs['Roughness'])
 bmp = N_.new('ShaderNodeBump'); bmp.inputs['Strength'].default_value = 0.6; bmp.inputs['Distance'].default_value = 6.0
@@ -100,7 +105,7 @@ n1 = noise(2.2 * sA, 12, 0.62); n2 = noise(14.0 * sA, 10, 0.7); n3 = noise(70.0 
 vor = N_.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 4.5 * sA; L_.new(tc2.outputs['Object'], vor.inputs['Vector'])
 vor2 = N_.new('ShaderNodeTexVoronoi'); vor2.inputs['Scale'].default_value = 13.0 * sA; L_.new(tc2.outputs['Object'], vor2.inputs['Vector'])
 cr = t.m('MINIMUM', t.m('DIVIDE', vor.outputs['Distance'], 0.35), 1.0); cr2 = t.m('MINIMUM', t.m('DIVIDE', vor2.outputs['Distance'], 0.35), 1.0)
-ramp = N_.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.035, 0.032, 0.030, 1); ramp.color_ramp.elements[1].color = (0.21, 0.19, 0.165, 1); L_.new(n1.outputs[0], ramp.inputs[0]); L_.new(ramp.outputs[0], b.inputs['Base Color'])
+ramp = N_.new('ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.035, 0.032, 0.030, 1); ramp.color_ramp.elements[1].color = (0.30, 0.27, 0.235, 1); L_.new(n1.outputs[0], ramp.inputs[0]); L_.new(ramp.outputs[0], b.inputs['Base Color'])
 b.inputs['Roughness'].default_value = 0.96
 hh = t.m('ADD', t.m('ADD', t.m('ADD', n1.outputs[0], t.m('MULTIPLY', n2.outputs[0], 0.25)), t.m('MULTIPLY', n3.outputs[0], 0.06)), t.m('ADD', t.m('MULTIPLY', cr, 0.38), t.m('MULTIPLY', cr2, 0.14)))
 bm = N_.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = 1.0; bm.inputs['Distance'].default_value = 0.07; L_.new(hh, bm.inputs['Height']); L_.new(bm.outputs[0], b.inputs['Normal'])
@@ -165,35 +170,35 @@ def setup(g):
     for k_ in ('ringE', 'heatE', 'clearR', 'ejA', 'ejE'): P[k_].outputs[0].default_value = 0.0
     P['ringR'].outputs[0].default_value = 0.0; P['fbE'].default_value = 0.0; P['bhE'].default_value = 0.0; P['btE'].default_value = 0.0
     for o in (fb, ej, bh, bt): hide(o)
-    if tt < 4.2 + 1e-6:                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth
-        u = clamp(tt / 4.2); s_ = lerp(1.60, 1.22, eio(u)); C = (D + s_ * T) * K
+    if g < 200:                                   # ---------- SHOT 1: over the asteroid's shoulder, falling toward the Earth
+        u = clamp(tt / 2.5333); s_ = lerp(1.60, 1.22, eio(u)); C = (D + s_ * T) * K
         f0 = (-C).normalized(); r = f0.cross(Vector((0, 0, 1))).normalized(); up = r.cross(f0)
         f = (f0 * math.cos(rad(11)) - r * math.sin(rad(11))).normalized(); r2 = f.cross(up).normalized(); up2 = r2.cross(f)
         e = 1 - (1 - u) ** 2.2; px, py, pz = lerp(-0.35, -1.33, e), lerp(-0.30, -0.74, e), lerp(1.55, 3.70, e)
         ast.location = C + r2 * px + up2 * py + f * pz; ast.scale = (sA, sA, sA); ast.rotation_euler = (0.9 + 0.10 * tt, 0.35, 1.2 + 0.16 * tt)
         set_cam(C, f, up, 50)
     else:                                                 # ---------- SHOT 3: impact seen from orbit (time-compressed)
-        hide(ast); tp = tt - 8.2; T0 = 0.7; T1 = 1.4      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
+        hide(ast); tp = tt - 8.1333; T0 = 0.7667; T1 = 1.4667      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
         z = eout(clamp((tp - T1) / 0.45)); drift = clamp((tp - T1) / 2.0); el = lerp(38, 60, z)
         hdir = (0.25 * E - 0.97 * N).normalized(); cdir = (math.sin(rad(el)) * D + math.cos(rad(el)) * hdir).normalized()
-        dist = lerp(lerp(430, 400, clamp(tp / T1)), 1900 + 300 * drift, z)
+        dist = lerp(lerp(440, 405, clamp(tp / T1)), 1750 + 250 * drift, z)
         tgt = D * K * (1 - 0.72 * z) + D * 60 * (1 - z); pos = D * K + cdir * dist
         set_cam(pos, tgt - pos, D, 48)
         if tp < T0:                                       # bolide coming down the 60 deg trajectory
             a = clamp(tp / T0); sb = lerp(520, 6, a ** 1.1); hp = D * K + T * sb
-            bh.location = hp; bh.scale = (4, 4, 4); P['bhE'].default_value = 150.0
-            Lt = lerp(160, 380, a); bt.location = hp + T * (Lt / 2); bt.scale = (4.5, 4.5, Lt); P['btE'].default_value = 12.0
+            bh.location = hp; bh.scale = (3, 3, 3); P['bhE'].default_value = 80.0
+            Lt = lerp(90, 210, a); bt.location = hp + T * (Lt / 2); bt.scale = (2.2, 2.2, Lt); P['btE'].default_value = 7.0
             P['heatR'].outputs[0].default_value = 0.03; P['heatE'].outputs[0].default_value = 2.5 * a ** 3
         else:
             tau = clamp((tp - T0) / 2.7); q = tau ** 0.72
             rr = 0.012 + 0.33 * q
-            P['ringR'].outputs[0].default_value = rr; P['ringW'].outputs[0].default_value = 0.006 + 0.018 * q; P['ringE'].outputs[0].default_value = lerp(28, 14, q)
+            P['ringR'].outputs[0].default_value = rr; P['ringW'].outputs[0].default_value = 0.003 + 0.007 * q; P['ringE'].outputs[0].default_value = lerp(22, 6, q)
             P['clearR'].outputs[0].default_value = rr * 0.93; P['heatR'].outputs[0].default_value = 0.015 + 0.06 * q; P['heatE'].outputs[0].default_value = lerp(40, 6, q)
             R = lerp(8, 64, eout(clamp(tau / 0.3))) + 16 * tau; zs = 1.0 + 0.35 * q
-            fb.location = D * (K + R * 0.15 * zs); fb.scale = (R, R, R * zs); P['fbE'].default_value = lerp(45, 5, q ** 0.6); P['fbPhase'].default_value = 2.4 + 0.9 * tau
+            fb.location = D * (K + R * 0.15 * zs); fb.scale = (R, R, R * zs); P['fbE'].default_value = lerp(22, 3.5, q ** 0.6); P['fbPhase'].default_value = 2.4 + 0.9 * tau
             hgt = 30 + 300 * q; rb = R * 0.85; rtp = rb + 300 * q
             ej.location = D * (K + hgt / 2); ej.scale = (rtp, rtp, hgt)    # cone mesh: radius1 0.5 -> base = rtp*0.5
-            P['ejA'].outputs[0].default_value = clamp(tau * 5) * 0.95; P['ejE'].outputs[0].default_value = lerp(30, 4, q)
+            P['ejA'].outputs[0].default_value = clamp(tau * 5) * 0.95; P['ejE'].outputs[0].default_value = lerp(8, 1, q)
 
 os.makedirs(OUT, exist_ok=True)
 for g in frames:
