@@ -15,7 +15,7 @@ jobs:
   chunk:
     needs: plan
     runs-on: ubuntu-latest
-    strategy: { fail-fast: true, matrix: { i: "${{ fromJSON(needs.plan.outputs.idx) }}" } }
+    strategy: { fail-fast: false, matrix: { i: "${{ fromJSON(needs.plan.outputs.idx) }}" } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,7 +27,7 @@ jobs:
           N=${{ inputs.frames }}; J=${{ inputs.jobs }}; I=${{ matrix.i }}
           S=$(( N*I/J )); E=$(( N*(I+1)/J - 1 ))
           start=$(date +%s)
-          npx remotion render ${{ inputs.comp }} ../chunk_$(printf %02d $I).mp4 --frames=$S-$E --concurrency=4 --codec=h264 --muted --log=error
+          npx remotion render ${{ inputs.comp }} ../chunk_$(printf %02d $I).mp4 --frames=$S-$E --concurrency=3 --timeout=300000 --codec=h264 --muted --log=error
           echo "chunk $I frames $S-$E took $(( $(date +%s)-start ))s" | tee -a $GITHUB_STEP_SUMMARY
       - uses: actions/upload-artifact@v4
         with: { name: "chunk-${{ matrix.i }}", path: "chunk_*.mp4", retention-days: 3 }
