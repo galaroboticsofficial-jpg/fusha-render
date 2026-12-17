@@ -84,11 +84,11 @@ bpy.ops.mesh.primitive_uv_sphere_add(segments=192, ring_count=96, radius=K * 1.0
 ma = bpy.data.materials.new('atm'); ma.use_nodes = True; t = NT(ma); N_, L_ = t.N, t.L
 for x in list(N_): N_.remove(x)
 out = N_.new('ShaderNodeOutputMaterial'); tr = N_.new('ShaderNodeBsdfTransparent'); em = N_.new('ShaderNodeEmission'); mx = N_.new('ShaderNodeMixShader')
-lw = N_.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.28
+lw = N_.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.22
 geo = N_.new('ShaderNodeNewGeometry'); dot = N_.new('ShaderNodeVectorMath'); dot.operation = 'DOT_PRODUCT'; L_.new(geo.outputs['Normal'], dot.inputs[0]); dot.inputs[1].default_value = S
 lit = t.m('MINIMUM', t.m('MAXIMUM', t.m('MULTIPLY_ADD', dot.outputs['Value'], 1.6, 0.45), 0.0), 1.0)
-fac = t.m('MULTIPLY', t.m('MULTIPLY', t.m('POWER', lw.outputs['Facing'], 2.2), lit), 0.9)
-em.inputs['Color'].default_value = (0.20, 0.46, 1.0, 1); em.inputs['Strength'].default_value = 3.2
+fac = t.m('MULTIPLY', t.m('MULTIPLY', t.m('POWER', lw.outputs['Facing'], 3.0), lit), 0.85)
+em.inputs['Color'].default_value = (0.20, 0.46, 1.0, 1); em.inputs['Strength'].default_value = 2.4
 L_.new(fac, mx.inputs[0]); L_.new(tr.outputs[0], mx.inputs[1]); L_.new(em.outputs[0], mx.inputs[2]); L_.new(mx.outputs[0], out.inputs['Surface'])
 atm.data.materials.append(ma)
 try: atm.visible_shadow = False
@@ -110,6 +110,9 @@ b.inputs['Roughness'].default_value = 0.96
 hh = t.m('ADD', t.m('ADD', t.m('ADD', n1.outputs[0], t.m('MULTIPLY', n2.outputs[0], 0.25)), t.m('MULTIPLY', n3.outputs[0], 0.06)), t.m('ADD', t.m('MULTIPLY', cr, 0.38), t.m('MULTIPLY', cr2, 0.14)))
 bm = N_.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = 1.0; bm.inputs['Distance'].default_value = 0.07; L_.new(hh, bm.inputs['Height']); L_.new(bm.outputs[0], b.inputs['Normal'])
 ast.data.materials.append(mr)
+sub = ast.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
+txa = bpy.data.textures.new('rockn', 'CLOUDS'); txa.noise_scale = 0.045; txa.noise_depth = 4
+dsp = ast.modifiers.new('dsp', 'DISPLACE'); dsp.texture = txa; dsp.texture_coords = 'LOCAL'; dsp.strength = 0.012; dsp.mid_level = 0.5
 
 # ---------------------------------------------------------------- impact objects: bolide + trail, fireball, ejecta curtain
 def emis_mat(name):
@@ -118,7 +121,10 @@ def emis_mat(name):
     return m_, t_
 QD = D.to_track_quat('Z', 'Y'); QT = T.to_track_quat('Z', 'Y')
 # fireball
-bpy.ops.mesh.primitive_uv_sphere_add(segments=96, ring_count=48, radius=1.0); fb = bpy.context.object; bpy.ops.object.shade_smooth(); fb.rotation_mode = 'QUATERNION'; fb.rotation_quaternion = QD
+bpy.ops.mesh.primitive_uv_sphere_add(segments=160, ring_count=80, radius=1.0); fb = bpy.context.object; bpy.ops.object.shade_smooth(); fb.rotation_mode = 'QUATERNION'; fb.rotation_quaternion = QD
+txf = bpy.data.textures.new('fbn', 'CLOUDS'); txf.noise_scale = 0.55; txf.noise_depth = 4
+fbe = bpy.data.objects.new('fb_noise_origin', None); sc.collection.objects.link(fbe)
+dsf = fb.modifiers.new('dsp', 'DISPLACE'); dsf.texture = txf; dsf.texture_coords = 'OBJECT'; dsf.texture_coords_object = fbe; dsf.strength = 0.34; dsf.mid_level = 0.45
 mf, t = emis_mat('fire'); N_, L_ = t.N, t.L; out = N_.new('ShaderNodeOutputMaterial'); em = N_.new('ShaderNodeEmission'); tr = N_.new('ShaderNodeBsdfTransparent'); mx = N_.new('ShaderNodeMixShader')
 lw = N_.new('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5; tcf = N_.new('ShaderNodeTexCoord')
 nf = N_.new('ShaderNodeTexNoise'); nf.inputs['Scale'].default_value = 2.4; nf.inputs['Detail'].default_value = 8; nf.inputs['Roughness'].default_value = 0.65; L_.new(tcf.outputs['Object'], nf.inputs['Vector'])
@@ -152,11 +158,15 @@ bpy.ops.mesh.primitive_cone_add(vertices=64, radius1=1.0, radius2=0.04, depth=1.
 mt, t = emis_mat('trail'); N_, L_ = t.N, t.L; out = N_.new('ShaderNodeOutputMaterial'); em = N_.new('ShaderNodeEmission'); tr = N_.new('ShaderNodeBsdfTransparent'); mx = N_.new('ShaderNodeMixShader')
 tct = N_.new('ShaderNodeTexCoord'); spt = N_.new('ShaderNodeSeparateXYZ'); L_.new(tct.outputs['Object'], spt.inputs[0]); zt = t.m('ADD', spt.outputs['Z'], 0.5)   # 0 head .. 1 tail
 L_.new(t.mix(zt, (1.0, 0.82, 0.55, 1), (0.9, 0.22, 0.03, 1)), em.inputs['Color']); P['btE'] = em.inputs['Strength']
-L_.new(t.m('POWER', zt, 0.55), mx.inputs[0]); L_.new(em.outputs[0], mx.inputs[1]); L_.new(tr.outputs[0], mx.inputs[2]); L_.new(mx.outputs[0], out.inputs['Surface'])
+L_.new(t.m('POWER', zt, 0.38), mx.inputs[0]); L_.new(em.outputs[0], mx.inputs[1]); L_.new(tr.outputs[0], mx.inputs[2]); L_.new(mx.outputs[0], out.inputs['Surface'])
 bt.data.materials.append(mt); bt.visible_shadow = False
 
 # ---------------------------------------------------------------- sun + camera
 sd = bpy.data.lights.new('sun', 'SUN'); sd.energy = 6.0; sd.angle = rad(0.53); so = bpy.data.objects.new('sun', sd); sc.collection.objects.link(so); so.rotation_euler = S.to_track_quat('Z', 'Y').to_euler()
+fl = bpy.data.lights.new('fill', 'SUN'); fl.energy = 0.35; fl.color = (0.55, 0.68, 1.0); fl.angle = rad(20); flo = bpy.data.objects.new('fill', fl); sc.collection.objects.link(flo)
+try:
+    acol = bpy.data.collections.new('ast_only'); sc.collection.children.link(acol); acol.objects.link(ast); flo.light_linking.receiver_collection = acol
+except Exception as ex: print('light linking', ex); fl.energy = 0.0
 cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'VERTICAL'; cd.clip_start = 0.05; cd.clip_end = K * 30
 co = bpy.data.objects.new('cam', cd); sc.collection.objects.link(co); sc.camera = co
 def set_cam(pos, fw, up, fov):
@@ -176,26 +186,27 @@ def setup(g):
         f = (f0 * math.cos(rad(11)) - r * math.sin(rad(11))).normalized(); r2 = f.cross(up).normalized(); up2 = r2.cross(f)
         e = 1 - (1 - u) ** 2.2; px, py, pz = lerp(-0.35, -1.33, e), lerp(-0.30, -0.74, e), lerp(1.55, 3.70, e)
         ast.location = C + r2 * px + up2 * py + f * pz; ast.scale = (sA, sA, sA); ast.rotation_euler = (0.9 + 0.10 * tt, 0.35, 1.2 + 0.16 * tt)
+        flo.rotation_euler = (-(f) - 0.9 * r2 + 0.25 * up2).normalized().to_track_quat('Z', 'Y').to_euler()
         set_cam(C, f, up, 50)
     else:                                                 # ---------- SHOT 3: impact seen from orbit (time-compressed)
-        hide(ast); tp = tt - 8.1333; T0 = 0.7667; T1 = 1.4667      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
+        hide(ast); tp = tt - 7.0; T0 = 1.9; T1 = 2.6      # flash at 8.9 s, sound arrives / crash zoom-out at 9.6 s
         z = eout(clamp((tp - T1) / 0.45)); drift = clamp((tp - T1) / 2.0); el = lerp(38, 60, z)
         hdir = (0.25 * E - 0.97 * N).normalized(); cdir = (math.sin(rad(el)) * D + math.cos(rad(el)) * hdir).normalized()
-        dist = lerp(lerp(440, 405, clamp(tp / T1)), 1750 + 250 * drift, z)
-        tgt = D * K * (1 - 0.72 * z) + D * 60 * (1 - z); pos = D * K + cdir * dist
+        dist = lerp(lerp(1150, 800, eio(clamp(tp / T1))), 2050 + 260 * drift, z)
+        tgt = D * K * (1 - 0.72 * z) + D * 110 * (1 - z); pos = D * K + cdir * dist
         set_cam(pos, tgt - pos, D, 48)
         if tp < T0:                                       # bolide coming down the 60 deg trajectory
-            a = clamp(tp / T0); sb = lerp(520, 6, a ** 1.1); hp = D * K + T * sb
-            bh.location = hp; bh.scale = (3, 3, 3); P['bhE'].default_value = 80.0
-            Lt = lerp(90, 210, a); bt.location = hp + T * (Lt / 2); bt.scale = (2.2, 2.2, Lt); P['btE'].default_value = 7.0
-            P['heatR'].outputs[0].default_value = 0.03; P['heatE'].outputs[0].default_value = 2.5 * a ** 3
+            a = clamp(tp / T0); sb = lerp(1500, 6, a); hp = D * K + T * sb
+            bh.location = hp; bh.scale = (6.5, 6.5, 6.5); P['bhE'].default_value = 140.0
+            Lt = lerp(260, 460, a); bt.location = hp + T * (Lt / 2); bt.scale = (6.0, 6.0, Lt); P['btE'].default_value = 9.0
+            P['heatR'].outputs[0].default_value = 0.03; P['heatE'].outputs[0].default_value = 6.0 * clamp((a - 0.94) / 0.06)
         else:
-            tau = clamp((tp - T0) / 2.7); q = tau ** 0.72
-            rr = 0.012 + 0.33 * q
+            tau = clamp((tp - T0) / 2.6); q = tau ** 0.85
+            rr = 0.012 + 0.42 * q
             P['ringR'].outputs[0].default_value = rr; P['ringW'].outputs[0].default_value = 0.003 + 0.007 * q; P['ringE'].outputs[0].default_value = lerp(22, 6, q)
-            P['clearR'].outputs[0].default_value = rr * 0.93; P['heatR'].outputs[0].default_value = 0.015 + 0.06 * q; P['heatE'].outputs[0].default_value = lerp(40, 6, q)
+            P['clearR'].outputs[0].default_value = rr * 0.96; P['heatR'].outputs[0].default_value = 0.012 + 0.035 * q; P['heatE'].outputs[0].default_value = lerp(40, 5, q)
             R = lerp(8, 64, eout(clamp(tau / 0.3))) + 16 * tau; zs = 1.0 + 0.35 * q
-            fb.location = D * (K + R * 0.15 * zs); fb.scale = (R, R, R * zs); P['fbE'].default_value = lerp(22, 3.5, q ** 0.6); P['fbPhase'].default_value = 2.4 + 0.9 * tau
+            fb.location = D * (K + R * 0.15 * zs); fb.scale = (R, R, R * zs); P['fbE'].default_value = lerp(22, 3.5, q ** 0.6); fbe.location = (tp * 0.35, tp * 0.22, tp * 0.5); P['fbPhase'].default_value = 2.4 + 0.9 * tau
             hgt = 30 + 300 * q; rb = R * 0.85; rtp = rb + 300 * q
             ej.location = D * (K + hgt / 2); ej.scale = (rtp, rtp, hgt)    # cone mesh: radius1 0.5 -> base = rtp*0.5
             P['ejA'].outputs[0].default_value = clamp(tau * 5) * 0.95; P['ejE'].outputs[0].default_value = lerp(8, 1, q)

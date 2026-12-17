@@ -1,0 +1,188 @@
+# Scene 2 (realistic 3D): dawn on a river plain, 66 Ma. Ground-level camera, real HDRI sky (Poly Haven kloppenheim_06_puresky),
+# scanned trees/ferns/grass (Poly Haven, CC0), mirror river, dinosaurs as back-lit silhouettes, the fireball as a second sun.
+# usage: python3 scene2_bl.py <frames "0,40" (local frames of the scene, 30 fps)> <outdir> <resx> <resy> <samples> <assetdir> [prefix_offset]
+import bpy, bmesh, math, sys, os, time, random
+from mathutils import Vector, Matrix, Euler
+a = sys.argv; FR, OUT, RX, RY, SPP, AD = a[-7], a[-6], int(a[-5]), int(a[-4]), int(a[-3]), a[-2]; OFF = int(a[-1])
+frames = []
+for part in FR.split(','):
+    if '-' in part: x, y = part.split('-'); frames += list(range(int(x), int(y) + 1))
+    elif part.strip(): frames.append(int(part))
+DUR = 4.4667         # seconds this scene is on screen (local frames 0..133)
+SKY_ROT = math.radians(float(os.environ.get('SKY_ROT', '-116')))
+rad = math.radians; lerp = lambda a_, b_, u: a_ + (b_ - a_) * u; clamp = lambda x, lo=0.0, hi=1.0: max(lo, min(hi, x)); eio = lambda u: u * u * (3 - 2 * u)
+random.seed(66)
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = SPP; sc.cycles.use_denoising = True
+sc.render.threads_mode = 'AUTO'; sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_percentage = 100
+sc.render.image_settings.file_format = 'PNG'; sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 24; sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+try: sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - High Contrast'
+except Exception as ex: print('view', ex)
+sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3'))
+def sock(coll, ident): return [s for s in coll if s.identifier == ident][0]
+
+# ---------------------------------------------------------------- sky (lighting + background)
+w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; wn = w.node_tree.nodes; wl = w.node_tree.links
+env = wn.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(os.path.join(AD, 'sky_8k.hdr')); mp = wn.new('ShaderNodeMapping'); wtc = wn.new('ShaderNodeTexCoord')
+wl.new(wtc.outputs['Generated'], mp.inputs['Vector']); wl.new(mp.outputs['Vector'], env.inputs['Vector']); mp.inputs['Rotation'].default_value = (0, 0, SKY_ROT)
+bg = wn['Background']; wl.new(env.outputs['Color'], bg.inputs['Color']); bg.inputs['Strength'].default_value = 1.0
+
+# ---------------------------------------------------------------- terrain: near bank, river channel, far bank rising to a ridge
+RIV_Y = 38.0; RIV_W = 9.5
+def yc(x): return RIV_Y + 3.0 * math.sin(x / 38.0) + 1.0 * math.sin(x / 13.0 + 1.0)
+def hgt(x, y):
+    d = abs(y - yc(x)) - RIV_W                                   # >0 outside the channel
+    n = 0.35 * math.sin(x * 0.11 + y * 0.07) + 0.22 * math.sin(x * 0.23 - y * 0.19 + 1.3) + 0.12 * math.sin(x * 0.57 + y * 0.43)
+    if d < 0: return -1.4 + 0.25 * n
+    bank = 1.0 - math.exp(-d / 3.2)                              # shore slope
+    far = max(0.0, y - yc(x)); rise = 0.022 * max(0.0, far - RIV_W) + 7.0 * (1 / (1 + math.exp(-(far - 150) / 22)))
+    return -1.4 + (1.75 + n * 0.9) * bank + rise
+bm = bmesh.new(); NX, NY = 260, 230; X0, X1, Y0, Y1 = -260.0, 260.0, -12.0, 330.0; vs = []
+for j in range(NY + 1):
+    for i in range(NX + 1):
+        x = X0 + (X1 - X0) * i / NX; y = Y0 + (Y1 - Y0) * (j / NY) ** 1.35; vs.append(bm.verts.new((x, y, hgt(x, y))))
+for j in range(NY):
+    for i in range(NX):
+        k = j * (NX + 1) + i; bm.faces.new((vs[k], vs[k + 1], vs[k + NX + 2], vs[k + NX + 1]))
+gm = bpy.data.meshes.new('ground'); bm.to_mesh(gm); bm.free(); ground = bpy.data.objects.new('ground', gm); sc.collection.objects.link(ground)
+for p in gm.polygons: p.use_smooth = True
+mg = bpy.data.materials.new('ground'); mg.use_nodes = True; N_ = mg.node_tree.nodes; L_ = mg.node_tree.links; bs = N_['Principled BSDF']; tc = N_.new('ShaderNodeTexCoord')
+def gtex(name, scale, cs='sRGB'):
+    m_ = N_.new('ShaderNodeMapping'); m_.inputs['Scale'].default_value = (scale, scale, scale); L_.new(tc.outputs['Object'], m_.inputs['Vector'])
+    n = N_.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(os.path.join(AD, 'tex', name)); n.image.colorspace_settings.name = cs; n.extension = 'REPEAT'; L_.new(m_.outputs['Vector'], n.inputs['Vector']); return n
+def mixc(fac, A, B, blend='MIX'):
+    n = N_.new('ShaderNodeMix'); n.data_type = 'RGBA'; n.blend_type = blend
+    for ident, v in (('Factor_Float', fac), ('A_Color', A), ('B_Color', B)):
+        s_ = sock(n.inputs, ident)
+        if isinstance(v, (tuple, list, float, int)): s_.default_value = v
+        else: L_.new(v, s_)
+    return sock(n.outputs, 'Result_Color')
+def nz(scale, detail=4, rough=0.6):
+    n = N_.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = scale; n.inputs['Detail'].default_value = detail; n.inputs['Roughness'].default_value = rough; L_.new(tc.outputs['Object'], n.inputs['Vector']); return n.outputs[0]
+mud_d = gtex('brown_mud_leaves_01_diff.jpg', 0.33); mud_n = gtex('brown_mud_leaves_01_nor.jpg', 0.33, 'Non-Color'); mud_r = gtex('brown_mud_leaves_01_rough.jpg', 0.33, 'Non-Color')
+gr_d = gtex('sparse_grass_diff.jpg', 0.21); gr_n = gtex('sparse_grass_nor.jpg', 0.21, 'Non-Color'); gr_r = gtex('sparse_grass_rough.jpg', 0.21, 'Non-Color')
+sepz = N_.new('ShaderNodeSeparateXYZ'); L_.new(tc.outputs['Object'], sepz.inputs[0])
+mr = N_.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -0.9; mr.inputs['From Max'].default_value = 0.5; L_.new(sepz.outputs['Z'], mr.inputs['Value'])   # 0 at the waterline -> 1 on the plain
+fm = N_.new('ShaderNodeMath'); fm.operation = 'MULTIPLY_ADD'; L_.new(nz(0.09, 5, 0.6), fm.inputs[0]); fm.inputs[1].default_value = 0.9; fm.inputs[2].default_value = -0.45
+fa = N_.new('ShaderNodeMath'); fa.operation = 'ADD'; fa.use_clamp = True; L_.new(mr.outputs[0], fa.inputs[0]); L_.new(fm.outputs[0], fa.inputs[1])
+col = mixc(fa.outputs[0], mud_d.outputs[0], gr_d.outputs[0]); col = mixc(0.55, col, nz(0.035, 3, 0.5), 'MULTIPLY')
+hue = N_.new('ShaderNodeHueSaturation'); hue.inputs['Saturation'].default_value = 0.9; hue.inputs['Value'].default_value = 1.35; L_.new(col, hue.inputs['Color']); L_.new(hue.outputs[0], bs.inputs['Base Color'])
+L_.new(mixc(fa.outputs[0], mud_r.outputs[0], gr_r.outputs[0]), bs.inputs['Roughness'])
+nm = N_.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.2; L_.new(mixc(fa.outputs[0], mud_n.outputs[0], gr_n.outputs[0]), nm.inputs['Color']); L_.new(nm.outputs[0], bs.inputs['Normal'])
+ground.data.materials.append(mg)
+
+# ---------------------------------------------------------------- river (mirror water with slow ripples)
+bpy.ops.mesh.primitive_plane_add(size=1); water = bpy.context.object; water.scale = (520, 340, 1); water.location = (0, 160, -0.62)
+mw = bpy.data.materials.new('water'); mw.use_nodes = True; N_ = mw.node_tree.nodes; L_ = mw.node_tree.links; bw = N_['Principled BSDF']; tcw = N_.new('ShaderNodeTexCoord')
+bw.inputs['Base Color'].default_value = (0.012, 0.018, 0.016, 1); bw.inputs['Roughness'].default_value = 0.025; bw.inputs['IOR'].default_value = 1.33
+mpw = N_.new('ShaderNodeMapping'); L_.new(tcw.outputs['Object'], mpw.inputs['Vector']); mpw.inputs['Scale'].default_value = (500 * 0.9, 340 * 2.6, 1)
+nw = N_.new('ShaderNodeTexNoise'); nw.noise_dimensions = '4D'; nw.inputs['Scale'].default_value = 1.0; nw.inputs['Detail'].default_value = 3; nw.inputs['Roughness'].default_value = 0.55; L_.new(mpw.outputs[0], nw.inputs['Vector'])
+bwp = N_.new('ShaderNodeBump'); bwp.inputs['Strength'].default_value = 0.09; bwp.inputs['Distance'].default_value = 1.0; L_.new(nw.outputs[0], bwp.inputs['Height']); L_.new(bwp.outputs[0], bw.inputs['Normal'])
+water.data.materials.append(mw); WATER_W = nw.inputs['W']
+
+# ---------------------------------------------------------------- vegetation (Poly Haven glTF, instanced)
+def load_gltf(name):
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(AD, name, name + '.gltf')); new = [o for o in bpy.data.objects if o not in before]
+    meshes = [o for o in new if o.type == 'MESH']; others = [o.name for o in new if o.type != 'MESH']
+    for o in bpy.context.selected_objects: o.select_set(False)
+    for o in meshes: o.select_set(True)
+    bpy.context.view_layer.objects.active = meshes[0]
+    if len(meshes) > 1: bpy.ops.object.join()
+    src = bpy.context.view_layer.objects.active; bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    for nme in others:
+        ob = bpy.data.objects.get(nme)
+        if ob is not None: bpy.data.objects.remove(ob)
+    bb = [src.matrix_world @ Vector(c) for c in src.bound_box]; zmin = min(v.z for v in bb); hgt_ = max(v.z for v in bb) - zmin
+    cx = sum(v.x for v in bb) / 8; cy = sum(v.y for v in bb) / 8
+    src.data.transform(Matrix.Translation((-cx, -cy, -zmin))); src.matrix_world = Matrix.Identity(4); src.location = (0, 0, -500); src.hide_render = True
+    return src, hgt_
+def inst(src, h0, x, y, h, rz=None, sink=0.05):
+    o = bpy.data.objects.new(src.name + '_i', src.data); sc.collection.objects.link(o); s_ = h / h0
+    o.scale = (s_ * random.uniform(0.9, 1.1), s_ * random.uniform(0.9, 1.1), s_); o.rotation_euler = (random.uniform(-0.05, 0.05), random.uniform(-0.05, 0.05), random.uniform(0, 6.283) if rz is None else rz); o.location = (x, y, hgt(x, y) - sink * h); return o
+t2, t2h = load_gltf('island_tree_02'); t1, t1h = load_gltf('island_tree_01'); shr, shh = load_gltf('shrub_02'); fern, fh = load_gltf('fern_02'); grs, gh = load_gltf('grass_medium_01')
+print('heights', round(t2h, 2), round(t1h, 2), round(shh, 2), round(fh, 2), round(gh, 2))
+for i in range(110):                                        # far-bank tree line and ridge
+    x = random.uniform(-230, 230); far = random.uniform(26, 180); y = yc(x) + RIV_W + far
+    if abs(x - 4) < 30 and far < 46 and i % 4: continue      # keep a clearing behind the herd
+    src, h0 = (t2, t2h) if random.random() < 0.6 else (t1, t1h); inst(src, h0, x, y, random.uniform(11, 21))
+for i in range(46):                                         # shrubs along both shores
+    x = random.uniform(-150, 150); side = random.choice((-1, 1)); y = yc(x) + side * (RIV_W + random.uniform(3.5, 16)); inst(shr, shh, x, y, random.uniform(1.0, 2.6))
+for i in range(26):                                         # foreground plants framing the lower corners only
+    x = random.choice((-1, 1)) * random.uniform(3.4, 9.5); y = random.uniform(21.5, 27.0)
+    inst(fern, fh, x, y, random.uniform(0.35, 0.7))
+for i in range(170):
+    x = random.uniform(-18, 18); y = random.uniform(20.5, 28.2); inst(grs, gh, x, y, random.uniform(0.3, 0.6), sink=0.02)
+
+# ---------------------------------------------------------------- dinosaurs: scientific profiles (PhyloPic) as back-lit silhouettes
+def card(name, x, y, h, flip=False, yaw=0.0, z=None, pitch=90.0, dark=0.022):
+    im = bpy.data.images.load(os.path.join(AD, 'sil', name + '.png')); wpx, hpx = im.size; wd = h * wpx / hpx
+    bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = 'dino_' + name
+    o.data.transform(Matrix.Translation((0, 0.5, 0))); o.data.transform(Matrix.Diagonal((wd * (-1 if flip else 1), h, 1, 1)))    # origin at the feet
+    o.rotation_euler = (rad(pitch), 0, rad(yaw)); o.location = (x, y, (hgt(x, y) - 0.04) if z is None else z)
+    m_ = bpy.data.materials.new('sil_' + name); m_.use_nodes = True; n = m_.node_tree.nodes; l = m_.node_tree.links; b = n['Principled BSDF']
+    ti = n.new('ShaderNodeTexImage'); ti.image = im; ti.extension = 'CLIP'; l.new(ti.outputs['Alpha'], b.inputs['Alpha'])
+    b.inputs['Base Color'].default_value = (dark * 1.15, dark, dark * 0.9, 1); b.inputs['Roughness'].default_value = 0.85
+    o.data.materials.append(m_); return o
+D_ = {}
+sy = lambda x: yc(x) + RIV_W                                 # far shoreline
+D_['tri5'] = card('tri5', 7, sy(7) + 2.2, 3.5, flip=True, yaw=-8); D_['tri4'] = card('tri4', -4, sy(-4) + 6.0, 3.0, flip=True, yaw=6)
+D_['tri3'] = card('tri3', 17, sy(17) + 9, 2.3, flip=True, yaw=-14); D_['anky'] = card('anky2', 25, sy(25) + 4.0, 1.9, yaw=10)
+D_['trex'] = card('trex2', -15.5, sy(-15.5) + 7, 4.1, flip=True, yaw=5)
+for i, (x, far, h) in enumerate(((30, 40, 3.9), (40, 46, 3.6), (52, 43, 3.8))): D_['ed%d' % i] = card('edmo1', x, sy(x) + far, h, flip=True, yaw=random.uniform(-10, 10))
+D_['q1'] = card('quetz2', 14, 150, 5.2, z=42, pitch=58, yaw=-25); D_['q2'] = card('quetz2', 30, 190, 4.4, z=50, pitch=55, yaw=-18)
+
+# ---------------------------------------------------------------- the second sun: fireball + its light
+FB_AZ, FB_EL = rad(float(os.environ.get('FB_AZ', '-17'))), rad(float(os.environ.get('FB_EL', '13.5')))   # left of the view axis, above the horizon
+fdir = Vector((math.sin(FB_AZ) * math.cos(FB_EL), math.cos(FB_AZ) * math.cos(FB_EL), math.sin(FB_EL)))
+bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0); fbo = bpy.context.object; bpy.ops.object.shade_smooth(); fbo.visible_shadow = False
+mf = bpy.data.materials.new('fb'); mf.use_nodes = True; n = mf.node_tree.nodes; l = mf.node_tree.links
+for x_ in list(n): n.remove(x_)
+o_ = n.new('ShaderNodeOutputMaterial'); e_ = n.new('ShaderNodeEmission'); e_.inputs['Color'].default_value = (1.0, 0.93, 0.80, 1); l.new(e_.outputs[0], o_.inputs['Surface']); fbo.data.materials.append(mf); FB_E = e_.inputs['Strength']
+bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0); halo = bpy.context.object; bpy.ops.object.shade_smooth(); halo.visible_shadow = False
+mh = bpy.data.materials.new('halo'); mh.use_nodes = True; n = mh.node_tree.nodes; l = mh.node_tree.links
+for x_ in list(n): n.remove(x_)
+o_ = n.new('ShaderNodeOutputMaterial'); eh = n.new('ShaderNodeEmission'); eh.inputs['Color'].default_value = (1.0, 0.80, 0.52, 1); th = n.new('ShaderNodeBsdfTransparent'); mxh = n.new('ShaderNodeMixShader'); lwh = n.new('ShaderNodeLayerWeight'); lwh.inputs['Blend'].default_value = 0.5
+iv = n.new('ShaderNodeMath'); iv.operation = 'SUBTRACT'; iv.inputs[0].default_value = 1.0; l.new(lwh.outputs['Facing'], iv.inputs[1]); pw = n.new('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 3.0; l.new(iv.outputs[0], pw.inputs[0])
+ml = n.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.inputs[1].default_value = 0.55; l.new(pw.outputs[0], ml.inputs[0])
+l.new(ml.outputs[0], mxh.inputs[0]); l.new(th.outputs[0], mxh.inputs[1]); l.new(eh.outputs[0], mxh.inputs[2]); l.new(mxh.outputs[0], o_.inputs['Surface']); halo.data.materials.append(mh); HALO_E = eh.inputs['Strength']
+bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=1.0, radius2=0.03, depth=1.0, end_fill_type='NOTHING'); tro = bpy.context.object; bpy.ops.object.shade_smooth(); tro.visible_shadow = False
+mt = bpy.data.materials.new('trail'); mt.use_nodes = True; n = mt.node_tree.nodes; l = mt.node_tree.links
+for x_ in list(n): n.remove(x_)
+o_ = n.new('ShaderNodeOutputMaterial'); e2 = n.new('ShaderNodeEmission'); tr_ = n.new('ShaderNodeBsdfTransparent'); mx_ = n.new('ShaderNodeMixShader'); tct = n.new('ShaderNodeTexCoord'); sp_ = n.new('ShaderNodeSeparateXYZ'); l.new(tct.outputs['Object'], sp_.inputs[0])
+za = n.new('ShaderNodeMath'); za.operation = 'ADD'; za.inputs[1].default_value = 0.5; l.new(sp_.outputs['Z'], za.inputs[0]); zp = n.new('ShaderNodeMath'); zp.operation = 'POWER'; zp.inputs[1].default_value = 0.45; l.new(za.outputs[0], zp.inputs[0])
+e2.inputs['Color'].default_value = (1.0, 0.72, 0.38, 1); TR_E = e2.inputs['Strength']; l.new(zp.outputs[0], mx_.inputs[0]); l.new(e2.outputs[0], mx_.inputs[1]); l.new(tr_.outputs[0], mx_.inputs[2]); l.new(mx_.outputs[0], o_.inputs['Surface']); tro.data.materials.append(mt)
+tdir = (fdir + Vector((-0.42, 0.05, 0.34))).normalized()     # the trail points back up the sky, away from the ground
+tro.rotation_mode = 'QUATERNION'; tro.rotation_quaternion = tdir.to_track_quat('Z', 'Y')
+ld = bpy.data.lights.new('fb_light', 'SUN'); ld.angle = rad(2.5); ld.color = (1.0, 0.86, 0.66); lo = bpy.data.objects.new('fb_light', ld); sc.collection.objects.link(lo); lo.rotation_euler = fdir.to_track_quat('Z', 'Y').to_euler()
+
+# ---------------------------------------------------------------- camera
+cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'VERTICAL'; cd.clip_start = 0.1; cd.clip_end = 20000; co = bpy.data.objects.new('cam', cd); sc.collection.objects.link(co); sc.camera = co
+def set_cam(pos, tgt, fov):
+    fw = (tgt - pos).normalized(); up = Vector((0, 0, 1)); rt = fw.cross(up).normalized(); up2 = rt.cross(fw); cd.angle_y = rad(fov)
+    co.matrix_world = Matrix(((rt.x, up2.x, -fw.x, pos.x), (rt.y, up2.y, -fw.y, pos.y), (rt.z, up2.z, -fw.z, pos.z), (0, 0, 0, 1)))
+BASE = {k: (o.location.copy(), o.rotation_euler.copy()) for k, o in D_.items()}
+
+def setup(lf):
+    ls = lf / 30.0; u = clamp(ls / DUR)
+    cz = hgt(0, 19) + 2.0 + 0.2 * eio(u); set_cam(Vector((-1.0 + 1.4 * eio(u), 18.0 + 2.4 * u, cz)), Vector((1.5, 62.0, 4.6 + 0.8 * u)), 34.0)
+    k = clamp((ls - 0.55) / (DUR - 0.55)); ke = k ** 1.6; on = clamp((ls - 0.55) / 0.3)
+    R = 3000.0; ang = rad(lerp(0.55, 3.4, ke)); r_ = R * math.tan(ang / 2)
+    fbo.location = fdir * R; fbo.scale = (r_, r_, r_) if on > 0 else (0.001,) * 3; FB_E.default_value = lerp(120, 1400, ke) * on
+    Lt = R * math.tan(rad(lerp(4, 11, ke))); tro.location = fdir * R + tdir * (Lt / 2); tro.scale = (r_ * 0.8, r_ * 0.8, Lt) if on > 0 else (0.001,) * 3; TR_E.default_value = lerp(25, 160, ke) * on
+    halo.location = fdir * (R * 0.98); hr = r_ * lerp(4.5, 6.0, ke); halo.scale = (hr, hr, hr) if on > 0 else (0.001,) * 3; HALO_E.default_value = lerp(6, 40, ke) * on
+    ld.energy = lerp(0.0, 11.0, ke) * on
+    WATER_W.default_value = ls * 0.35
+    lift = eio(clamp((ls - 2.3) / 0.7))                      # heads come up when the light changes
+    for kname, amp in (('tri5', 2.4), ('tri4', 2.0), ('tri3', 1.6)):
+        loc, rot = BASE[kname]; D_[kname].rotation_euler = (rot.x, rad(lerp(-amp + 0.4 * math.sin(ls * 2.1 + amp), amp * 0.9, lift)), rot.z)
+    loc, rot = BASE['trex']; walk = min(ls, 2.6); D_['trex'].location = (loc.x + 1.5 * walk, loc.y, loc.z + 0.05 * abs(math.sin(walk * 3.6))); D_['trex'].rotation_euler = (rot.x, rad(0.7 * math.sin(walk * 3.6) + 1.6 * lift), rot.z)
+    for i in range(3):
+        loc, rot = BASE['ed%d' % i]; D_['ed%d' % i].location = (loc.x + 0.9 * ls, loc.y, loc.z + 0.03 * abs(math.sin(ls * 3 + i)))
+    for kname, v in (('q1', 9.0), ('q2', 7.0)):
+        loc, rot = BASE[kname]; D_[kname].location = (loc.x + v * ls, loc.y + 2 * ls, loc.z + 0.8 * math.sin(ls * 1.1)); D_[kname].rotation_euler = (rot.x + rad(3 * math.sin(ls * 0.9)), rot.y, rot.z)
+
+os.makedirs(OUT, exist_ok=True)
+for lf in frames:
+    t1_ = time.time(); setup(lf); sc.render.filepath = os.path.join(OUT, 'f_%04d.png' % (lf + OFF)); bpy.ops.render.render(write_still=True)
+    print('FRAME', lf, 'SECONDS', round(time.time() - t1_, 1), flush=True)
