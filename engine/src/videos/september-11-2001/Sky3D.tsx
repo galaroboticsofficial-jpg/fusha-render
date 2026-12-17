@@ -62,6 +62,16 @@ const Cam: React.FC<{ t: number; keys: CamKey[]; shakes: number[] }> = ({ t, key
   camera.lookAt(tgt); camera.updateProjectionMatrix(); return null;
 };
 
+export type CamFn = (t: number) => { p: [number, number, number]; l: [number, number, number]; fov?: number };
+const CamF: React.FC<{ t: number; fn: CamFn; shakes: number[] }> = ({ t, fn, shakes }) => {
+  const { camera } = useThree(); const c = fn(t);
+  let sx = 0, sy = 0; for (const s of shakes) { if (t > s && t < s + 1.6) { const k = (1 - (t - s) / 1.6) ** 2; sx += (random(`fx${Math.floor(t * 30)}`) - 0.5) * 0.7 * k; sy += (random(`fy${Math.floor(t * 30)}`) - 0.5) * 0.7 * k; } }
+  camera.position.set(c.p[0] + sx, c.p[1] + sy, c.p[2]); (camera as THREE.PerspectiveCamera).fov = c.fov ?? 40;
+  camera.lookAt(new THREE.Vector3(...c.l)); camera.updateProjectionMatrix(); return null;
+};
+export const flightPos = (imp: Impact, t: number, dur = 4.2) => { const u = Math.max(0, Math.min(1, (t - (imp.t - dur)) / dur)); const tp = towerPos(imp.tower);
+  const end = new THREE.Vector3(tp.x + imp.face[0] * (TW / 2 + 0.2), floorY(imp.floor) - 0.3, tp.z + imp.face[1] * (TW / 2 + 0.2)); const p = new THREE.Vector3().lerpVectors(new THREE.Vector3(...imp.from), end, u); p.y += Math.sin(u * Math.PI) * 1.2 * (1 - u); return { p, end }; };
+
 // ---------------- world ----------------
 const Sun: React.FC = () => <>
   <hemisphereLight args={["#dfeaf5", "#7d7466", 1.25]} />
@@ -247,7 +257,7 @@ const Debris: React.FC<{ col?: Collapse; imp?: Impact; breakY: number; t: number
 };
 
 // ---------------- WTC scene ----------------
-export type WtcCfg = { t0: number; t1: number; cam: CamKey[]; impacts: Impact[]; collapses: Collapse[]; showFlights?: boolean };
+export type WtcCfg = { t0: number; t1: number; cam: CamKey[]; impacts: Impact[]; collapses: Collapse[]; showFlights?: boolean; camFn?: CamFn };
 export const IMP_N: Impact = { tower: "N", t: 118.35, floor: 96, from: [-14, 50, -110], face: [0, -1], exit: [0.1, 0.05, 1], flight: "AA11" };
 export const IMP_S: Impact = { tower: "S", t: 131.65, floor: 81, from: [-70, 60, 95], face: [0.25, 1], exit: [1, 0.12, -0.45], flight: "UA175" };
 
@@ -265,7 +275,7 @@ const WtcWorld: React.FC<{ cfg: WtcCfg; t: number }> = ({ cfg, t }) => {
   for (const col of cfg.collapses) { const imp = cfg.impacts.find((i) => i.tower === col.tower); collapseDust(col, imp ? floorY(imp.floor) : TH * 0.85, t, dust); }
   const shakes = [...cfg.impacts.map((i) => i.t), ...cfg.collapses.map((c) => c.t + c.dur * 0.6)];
   return <>
-    <Cam t={t} keys={cfg.cam} shakes={shakes} />
+    {cfg.camFn ? <CamF t={t} fn={cfg.camFn} shakes={shakes} /> : <Cam t={t} keys={cfg.cam} shakes={shakes} />}
     <Sun /><Ground tex={tex} /><City tex={tex} />
     <Tower w="N" t={t} tex={tex} imp={impN && t >= impN.t ? impN : undefined} col={colN} />
     <Tower w="S" t={t} tex={tex} imp={impS && t >= impS.t ? impS : undefined} col={colS} />
@@ -373,3 +383,30 @@ export const PENT_CAM: CamKey[] = [
 export const Sky3D_S3: React.FC = () => { const f = useCurrentFrame(); const t = PENT.t0 + f / FPS;
   return <Shell t0={PENT.t0} t1={PENT.t1}><PentWorld t={t} cam={PENT_CAM} /></Shell>; };
 export const SKY_FRAMES = { s1: Math.round((SCENES.s1.t1 - SCENES.s1.t0) * FPS), s2: Math.round((SCENES.s2.t1 - SCENES.s2.t0) * FPS), s3: Math.round((PENT.t1 - PENT.t0) * FPS), s4: Math.round((SCENES.s4.t1 - SCENES.s4.t0) * FPS) };
+
+// ---------------- trailer angles ----------------
+const v3 = (v: THREE.Vector3) => [v.x, v.y, v.z] as [number, number, number];
+const COLS: Collapse[] = [{ tower: "S", t: 241.0, dur: 5.5, tilt: [0.32, 0.12] }, { tower: "N", t: 247.0, dur: 5.0, tilt: [0.04, -0.03] }];
+export const TRAILER: Record<string, WtcCfg> = {
+  // N1: airliner screams past the lens, camera whips after it into the South Tower impact
+  n1: { t0: 129.7, t1: 133.0, cam: [], impacts: [IMP_N, IMP_S], collapses: [], camFn: (t) => {
+    const a = new THREE.Vector3(...IMP_S.from), b = flightPos(IMP_S, IMP_S.t).end; const dir = b.clone().sub(a).normalize(); const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    const P = a.clone().lerp(b, 0.62).add(side.multiplyScalar(3.2)).add(new THREE.Vector3(0, -1.1, 0));
+    const look = t < IMP_S.t ? flightPos(IMP_S, t).p : flightPos(IMP_S, IMP_S.t).end.clone().add(new THREE.Vector3(0, (t - IMP_S.t) * 1.2, 0));
+    return { p: v3(P), l: v3(look), fov: 46 }; } },
+  // N2: cockpit-style POV over the Hudson, ends a split second before the North Tower
+  n2: { t0: 115.2, t1: 118.25, cam: [], impacts: [IMP_N], collapses: [], showFlights: false, camFn: (t) => {
+    const { p, end } = flightPos(IMP_N, t); const ahead = flightPos(IMP_N, t + 0.4).p; const k = Math.max(0, (t - 115.2) / 3);
+    return { p: [p.x + Math.sin(t * 13) * 0.04 * k, p.y + 0.35 + Math.sin(t * 17) * 0.05 * k, p.z], l: v3(ahead.lerp(end, 0.5)), fov: 58 }; } },
+  // N3: street-level low angle, North Tower impact overhead
+  n3: { t0: 116.6, t1: 120.4, cam: [], impacts: [IMP_N], collapses: [], camFn: (t) => ({ p: [12.5, 1.7, -6.5], l: [0, 33 + Math.min(3, Math.max(0, t - 118.35)) * 0.6, -2], fov: 60 }) },
+  // N4: dust wall rolling down a street canyon toward the lens
+  n4: { t0: 243.4, t1: 247.9, cam: [], impacts: [IMP_N, IMP_S], collapses: COLS, showFlights: false, camFn: (t) => ({ p: [-30, 2.6, 12], l: [6, 9 + (t - 243.4) * 0.9, 6], fov: 50 }) },
+  // N5: slow orbit around both burning towers
+  n5: { t0: 233.0, t1: 236.2, cam: [{ t: 233.0, a: -0.15, r: 62, h: 30, ty: 30 }, { t: 236.2, a: 0.45, r: 56, h: 32, ty: 31 }], impacts: [IMP_N, IMP_S], collapses: [], showFlights: false },
+};
+const TrailerComp: React.FC<{ k: string }> = ({ k }) => { const cfg = TRAILER[k]; const f = useCurrentFrame(); const t = cfg.t0 + f / FPS;
+  return <Shell t0={cfg.t0} t1={cfg.t1}><WtcWorld cfg={cfg} t={t} /></Shell>; };
+export const TrN1: React.FC = () => <TrailerComp k="n1" />; export const TrN2: React.FC = () => <TrailerComp k="n2" />;
+export const TrN3: React.FC = () => <TrailerComp k="n3" />; export const TrN4: React.FC = () => <TrailerComp k="n4" />; export const TrN5: React.FC = () => <TrailerComp k="n5" />;
+export const TR_FRAMES = Object.fromEntries(Object.entries(TRAILER).map(([k, c]) => [k, Math.round((c.t1 - c.t0) * FPS)]));

@@ -10,6 +10,7 @@ import { Sept11Part2, Sept11Part2_720, PART2_FRAMES } from "./videos/september-1
 import { Sept11Part3_720, PART3_FRAMES } from "./videos/september-11-2001/Part3";
 import { Wtc3DTest, WTC3D_FRAMES } from "./videos/september-11-2001/Wtc3D";
 import { Sky3D_S1, Sky3D_S2, Sky3D_S3, Sky3D_S4, SKY_FRAMES } from "./videos/september-11-2001/Sky3D";
+import { TrN1, TrN2, TrN3, TrN4, TrN5, TR_FRAMES } from "./videos/september-11-2001/Sky3D";
 // VIDEO-REGISTRY: add one <Composition> per video (id = slug in PascalCase, duration from its timeline.json).
 // Videos render MUTED; the studio mix is muxed afterwards (tools/mix_studio.py + ffmpeg), so audio fixes never need a re-render.
 export const Root: React.FC = () => <>
@@ -30,4 +31,9 @@ export const Root: React.FC = () => <>
   <Composition id="Sky3DS2" component={Sky3D_S2} width={1280} height={720} fps={30} durationInFrames={SKY_FRAMES.s2} />
   <Composition id="Sky3DS3" component={Sky3D_S3} width={1280} height={720} fps={30} durationInFrames={SKY_FRAMES.s3} />
   <Composition id="Sky3DS4" component={Sky3D_S4} width={1280} height={720} fps={30} durationInFrames={SKY_FRAMES.s4} />
+  <Composition id="TrN1" component={TrN1} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n1} />
+  <Composition id="TrN2" component={TrN2} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n2} />
+  <Composition id="TrN3" component={TrN3} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n3} />
+  <Composition id="TrN4" component={TrN4} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n4} />
+  <Composition id="TrN5" component={TrN5} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n5} />
 </>;
