@@ -8,6 +8,7 @@ import { Sept11Part1, PART1_END } from "./videos/september-11-2001/Part1";
 import { NePlate, UsPlate, NE_W, NE_H, US_W, US_H } from "./videos/september-11-2001/Plates";
 import { Sept11Part2, Sept11Part2_720, PART2_FRAMES } from "./videos/september-11-2001/Part2";
 import { Sept11Part3_720, PART3_FRAMES } from "./videos/september-11-2001/Part3";
+import { Wtc3DTest, WTC3D_FRAMES } from "./videos/september-11-2001/Wtc3D";
 // VIDEO-REGISTRY: add one <Composition> per video (id = slug in PascalCase, duration from its timeline.json).
 // Videos render MUTED; the studio mix is muxed afterwards (tools/mix_studio.py + ffmpeg), so audio fixes never need a re-render.
 export const Root: React.FC = () => <>
@@ -23,4 +24,5 @@ export const Root: React.FC = () => <>
   <Composition id="Sept11Part2" component={Sept11Part2} width={1920} height={1080} fps={30} durationInFrames={PART2_FRAMES} />
   <Composition id="Sept11Part2720" component={Sept11Part2_720} width={1280} height={720} fps={30} durationInFrames={PART2_FRAMES} />
   <Composition id="Sept11Part3720" component={Sept11Part3_720} width={1280} height={720} fps={30} durationInFrames={PART3_FRAMES} />
+  <Composition id="Wtc3DTest" component={Wtc3DTest} width={1280} height={720} fps={30} durationInFrames={WTC3D_FRAMES} />
 </>;
