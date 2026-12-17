@@ -178,7 +178,7 @@ def setup(lf):
     lift = eio(clamp((ls - 2.3) / 0.7))                      # heads come up when the light changes
     for kname, amp in (('tri5', 2.4), ('tri4', 2.0), ('tri3', 1.6)):
         loc, rot = BASE[kname]; D_[kname].rotation_euler = (rot.x, rad(lerp(-amp + 0.4 * math.sin(ls * 2.1 + amp), amp * 0.9, lift)), rot.z)
-    loc, rot = BASE['trex']; walk = ls if HERD else min(ls, 2.6); D_['trex'].location = (loc.x + 1.5 * walk, loc.y, loc.z + 0.05 * abs(math.sin(walk * 3.6))); D_['trex'].rotation_euler = (rot.x, rad(0.7 * math.sin(walk * 3.6) + 1.6 * lift), rot.z)
+    loc, rot = BASE['trex']; walk = (0.22 * ls - 3.0) if HERD else min(ls, 2.6); D_['trex'].location = (loc.x + 1.5 * walk, loc.y, loc.z + 0.05 * abs(math.sin(walk * 3.6))); D_['trex'].rotation_euler = (rot.x, rad(0.7 * math.sin(walk * 3.6) + 1.6 * lift), rot.z)
     for i in range(3):
         loc, rot = BASE['ed%d' % i]; D_['ed%d' % i].location = (loc.x + 0.9 * ls, loc.y, loc.z + 0.03 * abs(math.sin(ls * 3 + i)))
     for kname, v in (('q1', 9.0), ('q2', 7.0)):

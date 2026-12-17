@@ -208,7 +208,7 @@ def setup(g):
     if SHOT == 'moon':                            # ---------- MOON FLY-BY: the rock slips past the Moon, the Earth small ahead (12 s)
         u = clamp(tt / 12.0); f0 = (-mdir).normalized()
         sp = (S - S.dot(mdir) * mdir).normalized(); q_ = mdir.cross(sp).normalized(); upm = (math.cos(rad(38)) * sp + math.sin(rad(38)) * q_).normalized()
-        pos = MC + upm * (RM + lerp(250, 310, u)) + mdir * lerp(520, 430, u) + upm.cross(mdir) * lerp(-40, 40, u)
+        pos = MC + upm * (RM + lerp(115, 135, u)) + mdir * lerp(700, 610, u) + upm.cross(mdir) * lerp(-40, 40, u)
         fw = (f0 * math.cos(rad(7.5)) - upm * math.sin(rad(7.5))).normalized(); r2 = fw.cross(upm).normalized(); up2 = r2.cross(fw)
         e = eio(u); AS = sA * 26.0
         ast.location = pos + r2 * lerp(30, 9, e) + up2 * lerp(-2, 5, e) + fw * lerp(95, 620, e ** 1.3); ast.scale = (AS, AS, AS); ast.rotation_euler = (0.9 + 0.05 * tt, 0.35, 1.2 + 0.08 * tt)
