@@ -11,6 +11,9 @@ import { Sept11Part3_720, PART3_FRAMES } from "./videos/september-11-2001/Part3"
 import { Wtc3DTest, WTC3D_FRAMES } from "./videos/september-11-2001/Wtc3D";
 import { Sky3D_S1, Sky3D_S2, Sky3D_S3, Sky3D_S4, SKY_FRAMES } from "./videos/september-11-2001/Sky3D";
 import { TrN1, TrN2, TrN3, TrN4, TrN5, TR_FRAMES } from "./videos/september-11-2001/Sky3D";
+import { Oct7MePlate, ME_W, ME_H } from "./videos/october-7/Plate";
+import { Oct7Map, Oct7Map720, MAP_DUR } from "./videos/october-7/MapScene";
+import { Oct7Overlay720, OV_DUR } from "./videos/october-7/Overlay";
 // VIDEO-REGISTRY: add one <Composition> per video (id = slug in PascalCase, duration from its timeline.json).
 // Videos render MUTED; the studio mix is muxed afterwards (tools/mix_studio.py + ffmpeg), so audio fixes never need a re-render.
 export const Root: React.FC = () => <>
@@ -36,4 +39,8 @@ export const Root: React.FC = () => <>
   <Composition id="TrN3" component={TrN3} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n3} />
   <Composition id="TrN4" component={TrN4} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n4} />
   <Composition id="TrN5" component={TrN5} width={1920} height={1080} fps={30} durationInFrames={TR_FRAMES.n5} />
+  <Composition id="Oct7MePlate" component={Oct7MePlate} width={ME_W} height={ME_H} fps={30} durationInFrames={1} />
+  <Composition id="Oct7Map" component={Oct7Map} width={1920} height={1080} fps={30} durationInFrames={Math.round(MAP_DUR * 30)} />
+  <Composition id="Oct7Map720" component={Oct7Map720} width={1280} height={720} fps={30} durationInFrames={Math.round(MAP_DUR * 30)} />
+  <Composition id="Oct7Overlay720" component={Oct7Overlay720} width={1280} height={720} fps={30} durationInFrames={Math.round(OV_DUR * 30)} />
 </>;
