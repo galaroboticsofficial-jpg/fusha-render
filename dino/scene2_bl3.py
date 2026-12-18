@@ -234,6 +234,8 @@ def setup(lf):
         wx = lerp(170.0, 62.0, clamp((ls - 3.0) / 5.5) ** 0.85); wave.rotation_euler = (0, 0, rad(90)); wave.location = (wx, yc(wx), -0.9); wave.scale = (26.0, 40.0, lerp(4.0, 7.0, clamp((ls - 4.2) / 3.0)) * (1.0 - 0.97 * eio(clamp((ls - 7.6) / 2.6))))
         g_ = clamp((ls - 9.3) / 2.0); WCOL.default_value = (1.0, lerp(1.0, 0.62, g_), lerp(1.0, 0.42, g_), 1); sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.5 * g_
         if g_ > 0: scroll(RAIN[0], RAIN[1], (ls - 9.3) * 55.0)
+        else:
+            for o_ in RAIN[0]: o_.location = (0, 0, -900)
         for k_ in ('ed0', 'ed1', 'ed2', 'q1', 'q2'): D_[k_].location = (0, 0, -900)
         return
     if RED:                                                  # the sky glows: falling debris heats the upper air (16.6 s)
