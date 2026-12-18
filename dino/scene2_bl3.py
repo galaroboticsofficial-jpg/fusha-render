@@ -231,7 +231,7 @@ def setup(lf):
         u = clamp(ls / 13.0); cz = hgt(-6, 22) + 1.5; set_cam(Vector((-7.0 + 1.5 * u, 21.5, cz)), Vector((70.0, 41.0, 1.2 + 1.5 * u)), 40.0)
         for o_ in (fbo, halo, tro): o_.scale = (0.001,) * 3
         ld.energy = 0.0; amp = 0.85 * clamp(ls / 3.0); water.location = (0, 160, -0.62 + amp * math.sin(ls * 1.45) + 0.9 * clamp((ls - 6.0) / 4.0)); WATER_W.default_value = ls * 1.3; bwp.inputs['Strength'].default_value = 0.09 + 0.25 * clamp(ls / 4.0)
-        wx = lerp(170.0, -30.0, clamp((ls - 3.0) / 8.0)); wave.rotation_euler = (0, 0, rad(90)); wave.location = (wx, yc(wx), -0.9); wave.scale = (26.0, 40.0, lerp(4.0, 7.5, clamp((ls - 4.2) / 5.0)))
+        wx = lerp(170.0, 62.0, clamp((ls - 3.0) / 5.5) ** 0.85); wave.rotation_euler = (0, 0, rad(90)); wave.location = (wx, yc(wx), -0.9); wave.scale = (26.0, 40.0, lerp(4.0, 7.0, clamp((ls - 4.2) / 3.0)) * (1.0 - 0.97 * eio(clamp((ls - 7.6) / 2.6))))
         g_ = clamp((ls - 9.3) / 2.0); WCOL.default_value = (1.0, lerp(1.0, 0.62, g_), lerp(1.0, 0.42, g_), 1); sc.view_settings.exposure = float(os.environ.get('EXPO', '-0.3')) - 0.5 * g_
         if g_ > 0: scroll(RAIN[0], RAIN[1], (ls - 9.3) * 55.0)
         for k_ in ('ed0', 'ed1', 'ed2', 'q1', 'q2'): D_[k_].location = (0, 0, -900)
