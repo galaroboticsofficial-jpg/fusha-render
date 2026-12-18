@@ -78,3 +78,41 @@ export const W1Ov720: React.FC = () => <S720><AbsoluteFill>
   <Stamp text="FEBRUARY 28, 2026" t={65.25} out={69.6} top={110} dark />
   <Tape text="8,000 TARGETS · 130 VESSELS" t={103.0} out={109.6} x={96} y={890} />
 </AbsoluteFill></S720>;
+
+// ====================== PART 1 v2 (fewer maps, weapon cards, casualty cards)
+// MAP 1 short (4.2 s): the fronts converge on one country. local 0 = narration 19.2
+export const M1S_DUR = 4.2; const s1 = W([43.0, 29.5]), s2 = W([49.6, 34.3]);
+const CAM1S: CK[] = [{ t: 0, x: s1[0], y: s1[1], z: 0.98, tilt: 10, roll: -0.4 }, { t: 1.7, x: s1[0] + 20, y: s1[1] - 14, z: 1.04, tilt: 10, roll: 0, e: "soft" }, { t: 2.9, x: s2[0], y: s2[1], z: 1.75, tilt: 11, roll: 0.5, e: "io" }, { t: M1S_DUR, x: s2[0] + 5, y: s2[1] - 2, z: 1.82, tilt: 11, roll: 0.6, e: "soft" }];
+export const WMap1s: React.FC = () => <Desk keys={CAM1S} pools={[{ x: c5[0], y: c5[1], r: 1900 }]}>
+  <PulsePro x={g[0]} y={g[1]} t={-2} r={7} color={RED} /><PulsePro x={sl[0]} y={sl[1]} t={-2} r={7} color={RED} /><PulsePro x={i1[0]} y={i1[1]} t={-2} r={8} color={RED} /><PulsePro x={i2[0]} y={i2[1]} t={-2} r={8} color={RED} /><PulsePro x={ye[0]} y={ye[1]} t={-2} r={12} color={RED} />
+  <Route pts={D([GAZA, [40.5, 33.2], [46.5, 34.9], TEH])} t={0.2} dur={1.5} /><Route pts={D([SLEB, [41.0, 35.6], [47.0, 36.4], TEH])} t={0.3} dur={1.4} />
+  <Route pts={D([IRQ1, [47.0, 34.6], TEH])} t={0.45} dur={1.1} /><Route pts={D([YEM, [47.5, 22.0], [50.5, 30.0], TEH])} t={0.2} dur={1.7} />
+  <PulsePro x={te[0]} y={te[1]} t={1.8} r={11} color={RED} />
+  <PenPath d={wobblyEllipse(te[0], te[1], 52, 36, 9)} t={2.3} dur={0.55} width={4.5} color={RED} />
+  <SvgTape x={te[0] + 30} y={te[1] - 34} text="TEHRAN" t={2.45} size={20} cps={22} />
+</Desk>;
+export const WMap1s_720: React.FC = () => <S720><WMap1s /></S720>;
+const KIA: [string, string][] = [["ALI KHAMENEI", "SUPREME LEADER"], ["ALI SHAMKHANI", "DEFENCE COUNCIL SECRETARY"], ["MOHAMMAD PAKPOUR", "IRGC COMMANDER-IN-CHIEF"], ["ABDOLRAHIM MOUSAVI", "CHIEF OF THE GENERAL STAFF"], ["AZIZ NASIRZADEH", "MINISTER OF DEFENCE"]];
+const KCard: React.FC<{ i: number; t: number; out: number }> = ({ i, t, out }) => {
+  const { s } = useSec(); if (s < t || s > out) return null; const u = interpolate(s, [t, t + 0.22], [0, 1], { ...CL, easing: Easing.bezier(0.16, 1, 0.3, 1) }); const op = Math.min(1, u * 3) * interpolate(s, [out - 0.2, out], [1, 0], CL);
+  const st = interpolate(s, [t + 0.22, t + 0.34], [0, 1], { ...CL, easing: Easing.bezier(0.16, 1, 0.3, 1) }); const rot = [-2.2, 1.4, -1.0, 1.9, -1.5][i];
+  return <div style={{ position: "absolute", left: 96 + i * 305, top: 150 + i * 152, width: 520, height: 142, opacity: op, transform: `rotate(${rot}deg) scale(${interpolate(u, [0, 1], [1.18, 1])})`, background: "#e4dcc6", boxShadow: "10px 16px 34px rgba(0,0,0,0.65), 1px 2px 4px rgba(0,0,0,0.5)", overflow: "hidden" }}>
+    <div style={{ position: "absolute", inset: 0, backgroundImage: `url(${staticFile("paper_fiber.jpg")})`, backgroundSize: "700px", mixBlendMode: "multiply" }} />
+    <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 10, background: "#b8262b" }} />
+    <div style={{ position: "absolute", left: 30, top: 18, fontFamily: T.font.mono, fontSize: 31, color: "#1d1914", letterSpacing: "0.06em", whiteSpace: "nowrap" }}>{KIA[i][0]}</div>
+    <div style={{ position: "absolute", left: 31, top: 62, fontFamily: T.font.mono, fontSize: 17, color: "#3a3128", letterSpacing: "0.10em", whiteSpace: "nowrap" }}>{KIA[i][1]}</div>
+    <div style={{ position: "absolute", left: 30, top: 96, fontFamily: T.font.mono, fontSize: 16, color: "#b8262b", border: "2px solid #b8262b", padding: "5px 10px 2px", letterSpacing: "0.12em", opacity: st * 0.92, transform: `rotate(-1.5deg) scale(${interpolate(st, [0, 1], [1.5, 1])})`, transformOrigin: "left center", whiteSpace: "nowrap" }}>KILLED · FEBRUARY 28, 2026</div>
+  </div>; };
+export const W1Ov2_720: React.FC = () => <S720><AbsoluteFill>
+  <Stamp text="APRIL 2024" t={27.55} out={30.5} top={430} />
+  <Tape text="SHAHED-136 · RANGE 1,600 KM · $20,000 EACH" t={35.2} out={40.2} x={96} y={120} />
+  <Stamp text="JUNE 2025" t={41.0} out={44.2} />
+  <Tape text="B-2 SPIRIT · PAYLOAD 40,000 LB" t={47.7} out={50.3} x={96} y={890} />
+  <Stamp text="FEBRUARY 28, 2026" t={65.25} out={68.15} top={110} dark />
+  <Tape text="TOMAHAWK · RANGE 1,600 KM" t={68.6} out={70.85} x={96} y={890} />
+  {KIA.map((_, i) => <KCard key={i} i={i} t={71.05 + i * 0.5} out={74.65} />)}
+  <Tape text="GBU-57 · 30,000 LB · PENETRATES 200 FT" t={85.2} out={90.9} x={96} y={890} />
+  <Tape text="BANDAR ABBAS" t={91.15} out={94.6} x={96} y={890} />
+  <Tape text="KHARG ISLAND" t={94.8} out={101.5} x={96} y={890} />
+  <Tape text="8,000 TARGETS · 130 VESSELS" t={103.0} out={109.6} x={96} y={890} />
+</AbsoluteFill></S720>;
