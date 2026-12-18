@@ -9,10 +9,10 @@ for part in FR.split(','):
     if '-' in part: x, y = part.split('-'); frames += list(range(int(x), int(y) + 1))
     elif part.strip(): frames.append(int(part))
 rng = random.Random(11); os.makedirs(OUT, exist_ok=True)
-NIGHT = SHOT in ('swarm', 'tomahawk', 'bunker')
-sc = setup(RX, RY, SPP, expo=E('EXPO', {'launch': -0.3, 'swarm': 1.5, 'b2': -0.9, 'bunker': 0.0, 'tomahawk': 1.2}[SHOT]))
+NIGHT = SHOT in ('swarm', 'tomahawk', 'bunker', 'hall')
+sc = setup(RX, RY, SPP, expo=E('EXPO', {'launch': -0.3, 'swarm': 1.3, 'b2': -0.9, 'bunker': 0.0, 'tomahawk': 1.2, 'hall': 0.2}[SHOT]))
 SKYN = os.environ.get('SKY', {'launch': 'syferfontein_0d_clear_puresky', 'b2': 'qwantani_dawn_puresky'}.get(SHOT, 'qwantani_dawn_puresky'))
-bg, skymap = sky(sc, os.path.join(AD, SKYN + '.hdr'), E('SUNROT', {'launch': 40, 'b2': -126}.get(SHOT, 0)), E('SKYSTR', {'launch': 0.9, 'swarm': 0.010, 'b2': 0.75, 'bunker': 0.02, 'tomahawk': 0.010}[SHOT]),
+bg, skymap = sky(sc, os.path.join(AD, SKYN + '.hdr'), E('SUNROT', {'launch': 40, 'b2': -126, 'swarm': 205}.get(SHOT, 0)), E('SKYSTR', {'launch': 0.9, 'swarm': 0.014, 'b2': 0.75, 'bunker': 0.02, 'tomahawk': 0.010, 'hall': 0.0}[SHOT]),
                  tint=((0.55, 0.68, 1.0) if NIGHT else (1, 1, 1)))
 
 def lamp(kind, loc, energy, col=(1, 1, 1), size=1.0, look=None, **kw):
@@ -127,7 +127,7 @@ def shahed(name='sh'):
 if SHOT == 'swarm':
     t0 = E('T', 1.0)
     gr = ground(AD, tex='sandy_gravel_02', size=5000, scale=0.25, tint=(0.80, 0.68, 0.52), n=260, hfun=lambda x, y: dunes(x, y, 9.0) + dunes(x * 3.1, y * 2.7, 1.2))
-    sun(118, 22, 0.42, (0.62, 0.74, 1.0), 2.0); sun(-25, 28, 0.10, (0.62, 0.74, 1.0), 6.0)                       # moon, ahead-left: rim light on the airframes, long dune shadows
+    sun(150, 16, 0.55, (0.66, 0.76, 1.0), 2.0); sun(-10, 24, 0.05, (0.8, 0.8, 1.0), 8.0)                       # moon, ahead-left: rim light on the airframes, long dune shadows
     haze((9000, 9000, 700), (0, 2000, 349.0), density=0.00010, col=(0.55, 0.66, 0.9), aniso=0.7)
     V = 52.0; slots = [(0, 0, 0), (-9, -14, 1.5), (10, -17, -1.0), (-21, -31, 2.5), (22, -36, 0.8), (-6, -44, 3.2), (33, -58, 2.0), (-35, -62, 0.5), (4, -78, 4.0), (-17, -95, 1.2), (48, -90, 3.5), (-52, -104, 2.2), (21, -118, 1.0)]
     slots = [(x * 0.62, y * 0.36, z * 0.8) for x, y, z in slots]; D = [shahed('sh%d' % i) for i in range(len(slots))]
@@ -145,7 +145,7 @@ if SHOT == 'swarm':
     build(t0)
     lead = lambda t: Vector(D[0].location)
     CAMS = {'A': dict(pos=lambda t: Vector((9.5, -53 + V * t, 50.4)), look=lambda t: Vector((-3, 30 + V * t, 49.0)), lens=28),
-            'B': dict(pos=lambda t: Vector((30, -12 + V * t * 0.99, 44.2)), look=lambda t: Vector((-4, -14 + V * t, 47.6)), lens=50)}[VAR]
+            'B': dict(pos=lambda t: Vector((16.5, -9.5 + V * t * 0.992, 45.6)), look=lambda t: Vector((-3, -7.5 + V * t, 47.2)), lens=52)}[VAR]
     cam = camera(sc, tuple(CAMS['pos'](t0)), tuple(CAMS['look'](t0)), lens=CAMS['lens'])
     def update(t):
         pose(t); build(t); cam.location = CAMS['pos'](t); cam.rotation_euler = (CAMS['look'](t) - CAMS['pos'](t)).to_track_quat('-Z', 'Y').to_euler()
@@ -203,12 +203,17 @@ if SHOT == 'b2':
     pass
     B = b2(); V = 210.0
     Mp = gbu57()
+    if VAR == 'C': B.location = (0, -90000, 0); B.hide_render = True
+    def bpos(t): return Vector((0, 70 * t, ALT - 250 - 150 * t))
     def pose(t):
+        if VAR == 'C':
+            Mp.location = bpos(t); Mp.rotation_euler = (rad(-64 + 1.5 * math.sin(t * 2.2)), rad(8 * t), rad(2 * math.sin(t * 1.7))); return
         B.location = (0, V * t, ALT); B.rotation_euler = (rad(1.5), rad(1.2 * math.sin(t * 0.6)), 0)
         td = max(0.0, t - 0.25); drop = 0.5 * 9.81 * td * td
         Mp.location = (1.35, V * t - 0.6 - 0.9 * td * td, ALT - 1.6 - drop); Mp.rotation_euler = (rad(-min(28, 9 * td * td)), 0, rad(6 * td))
     pose(t0)
     CAMS = {'A': dict(pos=lambda t: Vector((-17, V * t - 30, ALT - 15.5)), look=lambda t: Vector((3.5, V * t + 5.0, ALT - 3.2 - 0.35 * 9.81 * max(0, t - 0.25) ** 2)), lens=27),
+            'C': dict(pos=lambda t: bpos(t) + Vector((8.5 - 0.8 * t, -9.5 + 1.2 * t, 4.2 + 0.6 * t)), look=lambda t: bpos(t) + Vector((0, 0.6, -0.6)), lens=42),
             'B': dict(pos=lambda t: Vector((64, V * t + 16, ALT - 9.0)), look=lambda t: Vector((0, V * t - 0.5, ALT - 2.5 - 0.3 * 9.81 * max(0, t - 0.25) ** 2)), lens=50)}[VAR]
     cam = camera(sc, tuple(CAMS['pos'](t0)), tuple(CAMS['look'](t0)), lens=CAMS['lens'])
     def update(t):
@@ -260,6 +265,43 @@ if SHOT == 'bunker':
     cam = camera(sc, tuple(CAMS['pos'](t0)), tuple(CAMS['look'](t0)), lens=CAMS['lens'])
     def update(t):
         pose(t); build(t); cam.location = CAMS['pos'](t); cam.rotation_euler = (CAMS['look'](t) - CAMS['pos'](t)).to_track_quat('-Z', 'Y').to_euler()
+
+# ====================================================================================================== HALL (inside the mountain)
+if SHOT == 'hall':
+    t0 = E('T', 1.3); Lh, Wh, Hh = 150.0, 22.0, 8.5
+    conc = paint('conc', (0.36, 0.35, 0.33), 0.72, wear=0.9, scale=0.35); floor_m = paint('floor', (0.20, 0.21, 0.22), 0.16, wear=0.6, scale=0.5); steel = paint('steel', (0.70, 0.72, 0.74), 0.20, metal=0.95, wear=0.12, scale=0.8)
+    yel = paint('yel', (0.62, 0.48, 0.05), 0.5, wear=0.7); dk = mat_basic('dk', (0.02, 0.02, 0.02), 0.6)
+    box('fl', (Wh, Lh, 0.3), (0, Lh / 2, -0.15), floor_m); box('cl', (Wh, Lh, 0.4), (0, Lh / 2, Hh + 0.2), conc); box('wl', (0.4, Lh, Hh), (-Wh / 2, Lh / 2, Hh / 2), conc); box('wr', (0.4, Lh, Hh), (Wh / 2, Lh / 2, Hh / 2), conc); box('end', (Wh, 0.4, Hh), (0, Lh, Hh / 2), conc); box('bk', (Wh, 0.4, Hh), (0, -6, Hh / 2), conc)
+    for k in range(int(Lh / 7.5)):                         # ribs, ceiling lights, cable trays
+        y = 4 + k * 7.5; box('rib', (Wh, 0.5, 0.6), (0, y, Hh - 0.3), conc); box('pl', (0.5, 0.5, Hh), (-Wh / 2 + 0.45, y, Hh / 2), conc); box('pr', (0.5, 0.5, Hh), (Wh / 2 - 0.45, y, Hh / 2), conc)
+        for sx in (-5.2, 0.0, 5.2):
+            g, _ = mat_emit('tube%d' % (k % 3), (1.0, 0.93, 0.82), 9.0); tb = box('tube', (0.16, 2.6, 0.08), (sx, y + 3.6, Hh - 0.75), g); tb.visible_shadow = False
+            lamp('AREA', (sx, y + 3.6, Hh - 0.85), 150 if (k + int(sx)) % 5 else 40, (1.0, 0.90, 0.76), 2.4, look=(sx, y + 3.6, 0))
+    for sx in (-8.9, 8.9): box('tray', (0.9, Lh, 0.12), (sx, Lh / 2, Hh - 1.5), steel); box('ystripe', (0.18, Lh, 0.02), (sx * 0.72, Lh / 2, 0.01), yel)
+    rows = (-7.4, -5.9, -3.6, -2.1, 2.1, 3.6, 5.9, 7.4)
+    for k in range(int((Lh - 10) / 1.15)):                  # centrifuge cascades
+        y = 5 + k * 1.15
+        for x in rows:
+            cyl('cf', 0.17, 3.3, (x, y, 1.95), steel, verts=16); cyl('cb', 0.24, 0.3, (x, y, 0.15), dk, verts=12)
+    for x in rows: box('hd', (0.07, Lh - 10, 0.07), (x, Lh / 2, 3.75), steel); box('hd2', (0.05, Lh - 10, 0.05), (x + 0.2, Lh / 2, 3.55), steel)
+    haze((Wh, Lh + 6, Hh), (0, Lh / 2, Hh / 2 + 0.02), density=0.006, col=(0.9, 0.88, 0.84), aniso=0.3)
+    YB = 96.0; fire, _ = mat_emit('fire', (1.0, 0.42, 0.12), 1.0)
+    def build(t):
+        for o in [o for o in bpy.data.objects if o.name.startswith(('dst', 'gl_', 'blast'))]: bpy.data.objects.remove(o, do_unlink=True)
+        u = max(0.0, t - 1.0)                                # the penetrator breaks through the ceiling at t = 1.0
+        if u <= 0: return
+        g = min(1.0, u / 0.5); r = 2.0 + 26.0 * (1 - math.exp(-u * 2.2))
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=r * 0.55, location=(0.5, YB, Hh * 0.55)); b = bpy.context.object; b.name = 'blast'; m_, e_ = mat_emit('blastm', (1.0, 0.50, 0.16), 14.0 * math.exp(-u * 1.6) + 1.5); b.data.materials.append(m_); b.visible_shadow = False
+        tx = bpy.data.textures.new('bt', 'CLOUDS'); tx.noise_scale = 3.0; md = b.modifiers.new('d', 'DISPLACE'); md.texture = tx; md.strength = r * 0.25
+        lamp('POINT', (0.5, YB - r * 0.3, Hh * 0.5), 3.2e5 * math.exp(-u * 1.4) + 2e4, (1.0, 0.52, 0.2), 2.5).name = 'gl_p'
+        dust_cloud('dst0', (0, YB - r * 0.55, Hh * 0.5), (Wh * 0.55, r * 1.5, Hh * 0.62), density=0.9 * g, col=(0.42, 0.36, 0.30), nscale=2.6)
+    build(t0)
+    CAMS = {'A': dict(pos=lambda t: Vector((0.9, 3.0 + 2.2 * t, 1.65)), look=lambda t: Vector((0.2, 80, 2.6)), lens=22),
+            'B': dict(pos=lambda t: Vector((-9.6, 8.0 + 1.6 * t, 5.6)), look=lambda t: Vector((2.0, 80, 1.8)), lens=26)}[VAR]
+    cam = camera(sc, tuple(CAMS['pos'](t0)), tuple(CAMS['look'](t0)), lens=CAMS['lens'])
+    def update(t):
+        build(t); sh = 0.05 * math.exp(-max(0, t - 1.0) * 1.5) * (1 if t > 1.0 else 0)
+        cam.location = CAMS['pos'](t) + Vector((math.sin(t * 61) * sh, 0, math.cos(t * 47) * sh)); cam.rotation_euler = (CAMS['look'](t) - CAMS['pos'](t)).to_track_quat('-Z', 'Y').to_euler()
 
 # ====================================================================================================== TOMAHAWK (night sea)
 def tomahawk(name='tlam'):

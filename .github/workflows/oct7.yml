@@ -39,7 +39,7 @@ jobs:
               if shot == 'earth' and var.endswith('M'):       # animated: one process per frame, T = f/30
                   for f in frames.split(','):
                       subprocess.run(['python3', 'oct7/earth.py', f, 'out', *res, 'ph'], check=True, env=dict(env, VAR=var[0], T=str(int(f) / 30.0)))
-              elif shot in ('launch', 'swarm', 'b2', 'bunker', 'tomahawk'): subprocess.run(['python3', 'oct7/ww3.py', frames, 'out', *res, 'ph'], check=True, env=env)
+              elif shot in ('launch', 'swarm', 'b2', 'bunker', 'tomahawk', 'hall'): subprocess.run(['python3', 'oct7/ww3.py', frames, 'out', *res, 'ph'], check=True, env=env)
               elif var == 'M': subprocess.run(['python3', 'oct7/anim.py', frames, 'out', *res, 'ph'], check=True, env=env)
               else: subprocess.run(['python3', 'oct7/earth.py' if shot == 'earth' else 'oct7/scenes.py', frames, 'out', *res, 'ph'], check=True, env=env)
           PY

@@ -1,10 +1,21 @@
-launch A 0
-launch B 0
-swarm A 0
+launch A 0-14 T0=0.3 SPP=64
+launch A 15-29 T0=0.3 SPP=64
+launch A 30-44 T0=0.3 SPP=64
+launch A 45-59 T0=0.3 SPP=64
+launch A 60-74 T0=0.3 SPP=64
+launch A 75-89 T0=0.3 SPP=64
+launch A 90-104 T0=0.3 SPP=64
+launch A 105-119 T0=0.3 SPP=64
+tomahawk B 0-14 T0=0.5 SPP=64
+tomahawk B 15-29 T0=0.5 SPP=64
+tomahawk B 30-44 T0=0.5 SPP=64
+tomahawk B 45-59 T0=0.5 SPP=64
+tomahawk B 60-74 T0=0.5 SPP=64
+tomahawk B 75-89 T0=0.5 SPP=64
+tomahawk B 90-104 T0=0.5 SPP=64
+tomahawk B 105-119 T0=0.5 SPP=64
 swarm B 0
-b2 A 0
-b2 B 0
-bunker A 0
+hall A 0
+hall B 0
 bunker B 0
-tomahawk A 0
-tomahawk B 0
+b2 C 0
