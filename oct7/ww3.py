@@ -213,7 +213,7 @@ if SHOT == 'b2':
         Mp.location = (1.35, V * t - 0.6 - 0.9 * td * td, ALT - 1.6 - drop); Mp.rotation_euler = (rad(-min(28, 9 * td * td)), 0, rad(6 * td))
     pose(t0)
     CAMS = {'A': dict(pos=lambda t: Vector((-17, V * t - 30, ALT - 15.5)), look=lambda t: Vector((3.5, V * t + 5.0, ALT - 3.2 - 0.35 * 9.81 * max(0, t - 0.25) ** 2)), lens=27),
-            'C': dict(pos=lambda t: bpos(t) + Vector((8.5 - 0.8 * t, -9.5 + 1.2 * t, 4.2 + 0.6 * t)), look=lambda t: bpos(t) + Vector((0, 0.6, -0.6)), lens=42),
+            'C': dict(pos=lambda t: bpos(t) + Vector((13.5 - 0.9 * t, 4.0 - 1.0 * t, -1.4 + 0.3 * t)), look=lambda t: bpos(t) + Vector((0, 0.3, -0.5)), lens=38),
             'B': dict(pos=lambda t: Vector((64, V * t + 16, ALT - 9.0)), look=lambda t: Vector((0, V * t - 0.5, ALT - 2.5 - 0.3 * 9.81 * max(0, t - 0.25) ** 2)), lens=50)}[VAR]
     cam = camera(sc, tuple(CAMS['pos'](t0)), tuple(CAMS['look'](t0)), lens=CAMS['lens'])
     def update(t):
