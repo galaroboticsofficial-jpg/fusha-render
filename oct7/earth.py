@@ -40,19 +40,19 @@ T = float(os.environ.get('T', '2.6'))        # seconds into the shot (3.5 s long
 RED = (1.0, 0.07, 0.03)
 FRONTS = [('gaza', 31.4, 34.4, 0.0, 150), ('lebanon', 33.4, 35.5, 0.45, 170), ('syria', 33.5, 36.3, 0.8, 150), ('yemen', 15.3, 44.2, 1.1, 260), ('iraq', 33.3, 44.4, 1.35, 170), ('iran', 35.7, 51.4, 1.6, 300), ('iran2', 32.6, 51.7, 1.75, 240), ('redsea', 14.0, 42.2, 1.25, 200), ('gulf', 25.3, 51.5, 2.0, 180)]
 for nme, la, lo, t0, rr in FRONTS:
-    k = eio((T - t0) / 0.6)
+    k = eio((T - t0 * 0.6) / 0.5)
     if k > 0: glow('f_' + nme, la, lo, rr * (0.5 + 0.5 * k), RED, 14.0 * k); glow('c_' + nme, la, lo, rr * 0.22, (1.0, 0.35, 0.12), 60.0 * k, alt=14.0)
 if os.environ.get('FLASH', '1') == '1':    # hypothetical: one white flash beyond the horizon, no place implied
-    fk = eio((T - 2.2) / 0.5)
+    fk = eio((T - 2.2) / 0.9)
     FL = {'A': (47.0, 92.0), 'B': (52.0, 96.0), 'C': (40.0, 88.0)}[VAR]
-    if fk > 0: glow('flash', FL[0], FL[1], 1400 * fk, (1.0, 0.96, 0.9), 9000.0 * fk, alt=80.0); glow('flash2', FL[0], FL[1], 2600 * fk, (1.0, 0.75, 0.5), 25.0 * fk, alt=90.0)
+    if fk > 0: glow('flash', FL[0], FL[1], 1400 * fk, (1.0, 0.96, 0.9), 9000.0 * fk * (1 + 6 * clamp((T - 2.6) / 0.7)), alt=80.0); glow('flash2', FL[0], FL[1], 2600 * fk, (1.0, 0.75, 0.5), 25.0 * fk, alt=90.0)
 def cam_level(loc, look, lens):
     cam = camera(sc, loc, look, lens=lens); fwd = (Vector(look) - Vector(loc)).normalized(); up = Vector(loc).normalized(); right = fwd.cross(up).normalized(); up2 = right.cross(fwd).normalized()
     cam.rotation_euler = Matrix((right, up2, -fwd)).transposed().to_euler(); return cam      # horizon level
 if VAR == 'A':     # low orbit over the eastern Mediterranean, looking east across the region to the limb
     cam = cam_level(ll(27.0, 20.0, R + 700), ll(31.5, 39.0, R), 30)
 elif VAR == 'B':   # higher and wider: the whole region under the curve of the Earth
-    cam = cam_level(ll(16.0, 14.0, R + 1900), ll(28.0, 38.0, R), 32)
+    cam = cam_level(ll(16.0 - 0.5 * T, 14.0 - 0.7 * T, R + 1900 + 130 * T), ll(28.0, 38.0, R), 32)
 else:              # very low, grazing: lights streaming to a close horizon
     cam = cam_level(ll(30.0, 26.0, R + 380), ll(32.0, 36.0, R), 24)
 os.makedirs(OUT, exist_ok=True)

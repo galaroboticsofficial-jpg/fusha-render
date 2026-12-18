@@ -146,7 +146,7 @@ class Human:
         tri = self.v[self.f[:, :3]]; fn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]); vn = np.zeros_like(self.v)
         for k in range(4): np.add.at(vn, self.f[:, k], fn)
         self.vn = vn / (np.linalg.norm(vn, axis=1, keepdims=True) + 1e-12)
-        self.mats = None
+        self.mats = None; self._bodyv = np.unique(self.f[self.part == 0])
     def materials(self):
         if self.mats: return self.mats
         def cloth(name, ramp):
@@ -195,6 +195,12 @@ class Human:
         for m in self.materials(): me.materials.append(m)
         me.polygons.foreach_set('material_index', mat[keep].tolist()); me.polygons.foreach_set('use_smooth', [True] * len(me.polygons)); me.update(); return me
 
+def blend_pose(a, b, u):
+    out = {}
+    for k in a:
+        va = Vector(a[k]).normalized(); vb = Vector(b.get(k, a[k])).normalized(); v = va.lerp(vb, u); out[k] = tuple(v if v.length > 1e-4 else va)
+    return out
+
 def pose_dance(rng):
     d = {}; tw = rng.uniform(-0.25, 0.25); d['hips'] = (rng.uniform(-0.08, 0.08), rng.uniform(-0.08, 0.05), 1); d['spine'] = (tw * 0.3, rng.uniform(-0.2, 0.08), 1); d['chest'] = (tw * 0.5, rng.uniform(-0.25, 0.1), 1)
     d['head'] = (rng.uniform(-0.2, 0.2), rng.uniform(-0.35, 0.3), 1)
@@ -231,6 +237,11 @@ def pose_sit(rng):
     d = {'hips': (0, 0.12, 1), 'spine': (0, 0.05, 1), 'chest': (0, -0.05, 1), 'head': (0, -0.1, 1)}
     for s, sg in (('l', 1), ('r', -1)): d['thigh.' + s] = (sg * 0.18, -1, 0.12); d['shin.' + s] = (sg * 0.02, -0.25, -1); d['foot.' + s] = (0, -1, -0.2); d['uarm.' + s] = (sg * 0.25, -0.25, 0.9); d['farm.' + s] = (sg * -0.05, 0.05, 1)
     return d
+
+def update_mesh(H, me, dirs, outfit=0, ground=True, dz=0.0):
+    v = H.pose_verts(dirs, outfit)
+    if ground: v[:, 2] -= v[H._bodyv][:, 2].min()
+    v[:, 2] += dz; me.vertices.foreach_set('co', v.astype(np.float32).ravel()); me.update()
 
 def place(me, loc, yaw=0.0, scale=1.0, name='p'):
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); o.location = loc; o.rotation_euler = (0, 0, yaw); o.scale = (scale,) * 3; return o
@@ -349,7 +360,7 @@ def smoke_surface(lit=(1.0, 0.70, 0.58), shade=(0.30, 0.36, 0.50), z_lit=(900.0,
     l.new(al.outputs[0], mx.inputs[0]); l.new(t.outputs[0], mx.inputs[1]); l.new(e.outputs[0], mx.inputs[2]); l.new(mx.outputs[0], o.inputs['Surface']); _SMK[key] = m; return m
 
 # ------------------------------------------------------------------ rockets: smoke trail along a ballistic arc
-def rocket_trail(name, p0, p1, apex, progress=1.0, r0=1.2, r1=4.0, seed=0, density=0.35, glow=True, segs=64, sun_tint=(1.0, 0.86, 0.72)):
+def rocket_trail(name, p0, p1, apex, progress=1.0, r0=1.2, r1=4.0, seed=0, density=0.35, glow=True, segs=64, sun_tint=(1.0, 0.86, 0.72), mat=None):
     """Tube mesh with a noisy smoke volume following a quadratic arc p0 -> apex -> p1, drawn up to `progress` (0..1)."""
     rng = random.Random(seed); P0, P1, A = Vector(p0), Vector(p1), Vector(apex); bm = bmesh.new(); rings = []; n = max(6, int(segs * progress)); tip = None
     for i in range(n + 1):
@@ -363,7 +374,7 @@ def rocket_trail(name, p0, p1, apex, progress=1.0, r0=1.2, r1=4.0, seed=0, densi
     bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o)
     for p_ in me.polygons: p_.use_smooth = True
-    me.materials.append(smoke_surface()); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_volume_scatter = False
+    me.materials.append(mat or smoke_surface()); o.visible_shadow = False; o.visible_diffuse = False; o.visible_glossy = False; o.visible_volume_scatter = False
     out = [o]
     if glow and progress < 0.999:
         bpy.ops.mesh.primitive_uv_sphere_add(radius=r0 * 0.9, location=tip[0] + tip[1] * r0, segments=12, ring_count=8); g = bpy.context.object; mm, e = mat_emit(name + '_fl', (1.0, 0.62, 0.25), 600.0); g.data.materials.append(mm); g.visible_shadow = False; g.visible_diffuse = False; g.visible_volume_scatter = False; g.visible_transmission = False; out.append(g)

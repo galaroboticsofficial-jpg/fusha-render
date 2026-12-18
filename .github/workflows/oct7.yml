@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        i: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,16 +28,19 @@ jobs:
           python3 - <<'PY'
           import subprocess, os
           L = [l.split() for l in open('oct7/jobs.txt') if l.strip() and not l.startswith('#')]
-          mine = L[int(os.environ['PART'])::12]; res = open('oct7/res.txt').read().split(); print(mine, flush=True)
+          mine = L[int(os.environ['PART'])::20]; res = open('oct7/res.txt').read().split(); print(mine, flush=True)
           if not mine: raise SystemExit
           os.makedirs('ph/earth', exist_ok=True); subprocess.run(['cp', 'oct7/human.npz', 'ph/'], check=True)
-          if any(x[0] == 'earth' for x in mine):
-              subprocess.run(['curl', '-sL', '-m', '300', '-A', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/120', '-o', 'ph/earth/night8k.jpg', 'https://www.solarsystemscope.com/textures/download/8k_earth_nightmap.jpg'], check=True)
+          if any(x[0] == 'earth' for x in mine): subprocess.run(['cp', 'oct7/assets/night8k.jpg', 'ph/earth/night8k.jpg'], check=True)
           if any(x[0] != 'earth' for x in mine):
               subprocess.run(['python3', 'oct7/fetch_assets.py', 'ph', '4k', 'all'], check=True, env=dict(os.environ, SKIES='qwantani_dawn_puresky'))
           for shot, var, frames, *envs in mine:
               env = dict(os.environ, SHOT=shot, VAR=var, **dict(e.split('=', 1) for e in envs))
-              subprocess.run(['python3', 'oct7/earth.py' if shot == 'earth' else 'oct7/scenes.py', frames, 'out', *res, 'ph'], check=True, env=env)
+              if shot == 'earth' and var.endswith('M'):       # animated: one process per frame, T = f/30
+                  for f in frames.split(','):
+                      subprocess.run(['python3', 'oct7/earth.py', f, 'out', *res, 'ph'], check=True, env=dict(env, VAR=var[0], T=str(int(f) / 30.0)))
+              elif var == 'M': subprocess.run(['python3', 'oct7/anim.py', frames, 'out', *res, 'ph'], check=True, env=env)
+              else: subprocess.run(['python3', 'oct7/earth.py' if shot == 'earth' else 'oct7/scenes.py', frames, 'out', *res, 'ph'], check=True, env=env)
           PY
       - uses: actions/upload-artifact@v4
         if: always()

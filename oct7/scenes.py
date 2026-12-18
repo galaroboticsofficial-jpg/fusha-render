@@ -2,7 +2,7 @@
 # Local frame f at 30 fps; t = f/30 seconds inside the shot.
 import sys, os, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from o7lib import *
-a = sys.argv; FR, OUT, RX, RY, SPP, AD = a[-6], a[-5], int(a[-4]), int(a[-3]), int(a[-2]), a[-1]
+a = sys.argv; FR, OUT, RX, RY, SPP, AD = a[-6], a[-5], int(a[-4]), int(a[-3]), int(os.environ.get('SPP', a[-2])), a[-1]
 SHOT = os.environ.get('SHOT', 'fest'); VAR = os.environ.get('VAR', 'A'); SKY = os.environ.get('SKY', 'qwantani_dawn_puresky'); SUNROT = float(os.environ.get('SUNROT', '-126')) + (180.0 if SHOT in ('sky', 'trucks') else 0.0)   # fest looks east (dawn); sky/trucks look west, towards Gaza   # puts the HDRI sun at +Y
 frames = []
 for part in FR.split(','):
@@ -22,6 +22,7 @@ def treeline(y0, y1, x0, x1, n, hmin=9, hmax=17, keep=None):
         if keep and not keep(x, y): continue
         s, h0 = (t1, t1h) if rng.random() < 0.5 else (t2, t2h); inst(s, h0, x, y, rng.uniform(hmin, hmax), rnd=rng)
 
+DANCE = []; SPOTS = []; LEDN = []
 def festival(crowd_n=420):
     """Stage at +Y (towards the rising sun), dance floor under coloured shade sails, crowd facing the stage."""
     SY = 62.0; dark = mat_basic('truss', (0.03, 0.03, 0.035), 0.5, 0.7); spk = mat_basic('spk', (0.012, 0.012, 0.012), 0.7)
@@ -37,10 +38,10 @@ def festival(crowd_n=420):
     box('deck', (21, 6, 1.4), (0, SY + 2.5, 0.7), spk); box('djbooth', (4.2, 1.2, 1.1), (0, SY + 0.6, 1.95), spk, bevel=0.03)
     m, e = mat_emit('led', (0.75, 0.12, 0.95), float(os.environ.get('LED', '20'))); nt = m.node_tree; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; cr = nt.nodes.new('ShaderNodeValToRGB')
     els = cr.color_ramp.elements; els[0].position = 0.38; els[0].color = (0.9, 0.05, 0.6, 1); els[1].position = 0.62; els[1].color = (0.05, 0.75, 0.95, 1); nt.links.new(nz.outputs[0], cr.inputs[0]); nt.links.new(cr.outputs[0], e.inputs['Color'])
-    box('ledwall', (17.5, 0.15, 5.6), (0, SY + 4.6, 4.9), m)
+    box('ledwall', (17.5, 0.15, 5.6), (0, SY + 4.6, 4.9), m); LEDN.append((e, nz))
     for k in range(7):    # moving-head beams from the truss
         bpy.ops.object.light_add(type='SPOT', location=(-9 + k * 3, SY - 0.2, 9.3)); L = bpy.context.object; L.data.energy = float(os.environ.get('BEAM', '200000')); L.data.spot_size = rad(5.5); L.data.spot_blend = 0.3; L.data.shadow_soft_size = 0.05; L.visible_diffuse = False; L.visible_glossy = False; L.visible_transmission = False
-        L.data.color = [(1.0, 0.2, 0.8), (0.2, 0.8, 1.0), (1.0, 0.85, 0.5)][k % 3]; tgt = Vector((-26 + k * 8.5 + rng.uniform(-4, 4), SY - 75, rng.uniform(16, 34))); L.rotation_euler = (tgt - L.location).to_track_quat('-Z', 'Y').to_euler()
+        L.data.color = [(1.0, 0.2, 0.8), (0.2, 0.8, 1.0), (1.0, 0.85, 0.5)][k % 3]; tgt = Vector((-26 + k * 8.5 + rng.uniform(-4, 4), SY - 75, rng.uniform(16, 34))); L.rotation_euler = (tgt - L.location).to_track_quat('-Z', 'Y').to_euler(); SPOTS.append((L, tgt.copy(), k))
     # shade sails on poles over the dance floor
     cols = [(0.95, 0.35, 0.05), (0.85, 0.08, 0.25), (0.05, 0.55, 0.65), (0.55, 0.1, 0.7), (0.95, 0.7, 0.1), (0.1, 0.3, 0.8)]; fm = [mat_fabric('sail%d' % i, c, 0.6) for i, c in enumerate(cols)]
     pole = mat_basic('pole', (0.25, 0.2, 0.15), 0.7); pts = {}
@@ -63,7 +64,9 @@ def festival(crowd_n=420):
                 me = bpy.data.meshes.new('sail'); bm.to_mesh(me); bm.free(); o = bpy.data.objects.new('sail', me); sc.collection.objects.link(o); me.materials.append(fm[k % len(fm)]); k += 1
                 for p in me.polygons: p.use_smooth = True
     # crowd
-    meshes = [H.mesh('dance%d' % i, pose_dance(rng), outfit=rng.choice((0, 0, 1, 1, 2, 4)), bald=False) for i in range(36)]
+    meshes = []
+    for i in range(36):
+        d0 = pose_dance(rng); d1 = pose_dance(rng); of = rng.choice((0, 0, 1, 1, 2, 4)); me = H.mesh('dance%d' % i, d0, outfit=of); meshes.append(me); DANCE.append((me, d0, d1, of, rng.uniform(0, 6.283), rng.choice((1.0, 1.0, 0.5))))
     ppl = []
     for i in range(crowd_n):
         y = SY - 4 - abs(rng.gauss(0, 1)) * 22 - rng.uniform(0, 6); x = rng.gauss(0, 13)
@@ -71,14 +74,15 @@ def festival(crowd_n=420):
         ppl.append(place(rng.choice(meshes), (x, y, 0), math.pi + rng.uniform(-0.5, 0.5), rng.uniform(0.92, 1.08)))
     return meshes, ppl, SY
 
-def rockets(progress, n=26, seed=3, behind=False):
+def rockets(progress, n=26, seed=3, behind=False, t0s=None):
     """Salvo from Gaza. behind=False: launched beyond the horizon ahead (+Y), climbing over the camera. behind=True: from behind the camera, climbing away into the +Y sky."""
     r = random.Random(seed); out = []; sgn = -1 if behind else 1
     for i in range(n):
         x0 = r.uniform(-6500, 6500); y0 = sgn * r.uniform(4200, 9500); z = r.uniform(2200, 5200); x1 = x0 * 0.3 + r.uniform(-1500, 1500); y1 = -sgn * r.uniform(2500, 6000)
         pr = clamp(progress * r.uniform(0.7, 1.3) - r.uniform(0.0, 0.2))
         if pr <= 0.04: continue
-        out += rocket_trail('rk%d' % i, (x0, y0, 0), (x1, y1, z * 0.85), ((x0 + x1) / 2, y0 * 0.35, z * 1.35), progress=pr, r0=7, r1=r.uniform(16, 34), seed=i, segs=110)
+        if behind: y1 = r.uniform(9000, 17000); x1 = x0 * 0.5 + r.uniform(-3000, 3000)
+        out += rocket_trail('rk%d' % i, (x0, y0, 0), (x1, y1, z * (0.42 if behind else 0.85)), ((x0 + x1) / 2, y0 * 0.35, z * 1.35), progress=pr, r0=7, r1=r.uniform(16, 34), seed=i, segs=110, mat=(smoke_surface(lit=(0.16, 0.13, 0.15), shade=(0.16, 0.13, 0.15), key='trail_dark', strength=1.0) if behind else None))
     return out
 
 # ============================================================================================ shots
