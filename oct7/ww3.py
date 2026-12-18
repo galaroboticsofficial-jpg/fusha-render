@@ -276,16 +276,20 @@ if SHOT == 'hall':
         y = 4 + k * 7.5; box('rib', (Wh, 0.5, 0.6), (0, y, Hh - 0.3), conc); box('pl', (0.5, 0.5, Hh), (-Wh / 2 + 0.45, y, Hh / 2), conc); box('pr', (0.5, 0.5, Hh), (Wh / 2 - 0.45, y, Hh / 2), conc)
         for sx in (-5.2, 0.0, 5.2):
             g, _ = mat_emit('tube%d' % (k % 3), (1.0, 0.93, 0.82), 9.0); tb = box('tube', (0.16, 2.6, 0.08), (sx, y + 3.6, Hh - 0.75), g); tb.visible_shadow = False
-            lamp('AREA', (sx, y + 3.6, Hh - 0.85), 150 if (k + int(sx)) % 5 else 40, (1.0, 0.90, 0.76), 2.4, look=(sx, y + 3.6, 0))
+            pass
+    for k in range(int(Lh / 15) + 1): lamp('AREA', (0, 6 + k * 15, Hh - 0.9), 700, (1.0, 0.90, 0.76), 12.0, look=(0, 6 + k * 15, 0))
     for sx in (-8.9, 8.9): box('tray', (0.9, Lh, 0.12), (sx, Lh / 2, Hh - 1.5), steel); box('ystripe', (0.18, Lh, 0.02), (sx * 0.72, Lh / 2, 0.01), yel)
     rows = (-7.4, -5.9, -3.6, -2.1, 2.1, 3.6, 5.9, 7.4)
-    for k in range(int((Lh - 10) / 1.15)):                  # centrifuge cascades
+    CF = cyl('cf', 0.17, 3.3, (rows[0], 3.8, 1.95), steel, verts=16); CB = cyl('cb', 0.24, 0.3, (rows[0], 3.8, 0.15), dk, verts=12)
+    for k in range(int((Lh - 10) / 1.15)):                  # centrifuge cascades (linked instances: fast to build)
         y = 5 + k * 1.15
         for x in rows:
-            cyl('cf', 0.17, 3.3, (x, y, 1.95), steel, verts=16); cyl('cb', 0.24, 0.3, (x, y, 0.15), dk, verts=12)
+            for src_, z_ in ((CF, 1.95), (CB, 0.15)):
+                o_ = bpy.data.objects.new('cfi', src_.data); o_.location = (x, y, z_); sc.collection.objects.link(o_)
     for x in rows: box('hd', (0.07, Lh - 10, 0.07), (x, Lh / 2, 3.75), steel); box('hd2', (0.05, Lh - 10, 0.05), (x + 0.2, Lh / 2, 3.55), steel)
-    haze((Wh, Lh + 6, Hh), (0, Lh / 2, Hh / 2 + 0.02), density=0.006, col=(0.9, 0.88, 0.84), aniso=0.3)
-    YB = 96.0; fire, _ = mat_emit('fire', (1.0, 0.42, 0.12), 1.0)
+    sc.cycles.max_bounces = 3; sc.cycles.glossy_bounces = 2; sc.cycles.diffuse_bounces = 2; sc.cycles.volume_bounces = 0
+    if os.environ.get('HAZE'): haze((Wh, Lh + 6, Hh), (0, Lh / 2, Hh / 2 + 0.02), density=0.006, col=(0.9, 0.88, 0.84), aniso=0.3)
+    YB = 62.0; fire, _ = mat_emit('fire', (1.0, 0.42, 0.12), 1.0)
     def build(t):
         for o in [o for o in bpy.data.objects if o.name.startswith(('dst', 'gl_', 'blast'))]: bpy.data.objects.remove(o, do_unlink=True)
         u = max(0.0, t - 1.0)                                # the penetrator breaks through the ceiling at t = 1.0
@@ -293,7 +297,7 @@ if SHOT == 'hall':
         g = min(1.0, u / 0.5); r = 2.0 + 26.0 * (1 - math.exp(-u * 2.2))
         bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4, radius=r * 0.55, location=(0.5, YB, Hh * 0.55)); b = bpy.context.object; b.name = 'blast'; m_, e_ = mat_emit('blastm', (1.0, 0.50, 0.16), 14.0 * math.exp(-u * 1.6) + 1.5); b.data.materials.append(m_); b.visible_shadow = False
         tx = bpy.data.textures.new('bt', 'CLOUDS'); tx.noise_scale = 3.0; md = b.modifiers.new('d', 'DISPLACE'); md.texture = tx; md.strength = r * 0.25
-        lamp('POINT', (0.5, YB - r * 0.3, Hh * 0.5), 3.2e5 * math.exp(-u * 1.4) + 2e4, (1.0, 0.52, 0.2), 2.5).name = 'gl_p'
+        lamp('POINT', (0.5, YB - r * 0.3, Hh * 0.5), 9.0e5 * math.exp(-u * 1.2) + 3e4, (1.0, 0.52, 0.2), 2.5).name = 'gl_p'
         dust_cloud('dst0', (0, YB - r * 0.55, Hh * 0.5), (Wh * 0.55, r * 1.5, Hh * 0.62), density=0.9 * g, col=(0.42, 0.36, 0.30), nscale=2.6)
     build(t0)
     CAMS = {'A': dict(pos=lambda t: Vector((0.9, 3.0 + 2.2 * t, 1.65)), look=lambda t: Vector((0.2, 80, 2.6)), lens=22),

@@ -1,21 +1,20 @@
-launch A 0-14 T0=0.3 SPP=64
-launch A 15-29 T0=0.3 SPP=64
-launch A 30-44 T0=0.3 SPP=64
-launch A 45-59 T0=0.3 SPP=64
-launch A 60-74 T0=0.3 SPP=64
-launch A 75-89 T0=0.3 SPP=64
-launch A 90-104 T0=0.3 SPP=64
-launch A 105-119 T0=0.3 SPP=64
-tomahawk B 0-14 T0=0.5 SPP=64
-tomahawk B 15-29 T0=0.5 SPP=64
-tomahawk B 30-44 T0=0.5 SPP=64
-tomahawk B 45-59 T0=0.5 SPP=64
-tomahawk B 60-74 T0=0.5 SPP=64
-tomahawk B 75-89 T0=0.5 SPP=64
-tomahawk B 90-104 T0=0.5 SPP=64
-tomahawk B 105-119 T0=0.5 SPP=64
-swarm B 0
-hall A 0
-hall B 0
-bunker B 0
-b2 C 0
+hall A 0-6 T0=0.2 SPP=48
+hall A 7-13 T0=0.2 SPP=48
+hall A 14-20 T0=0.2 SPP=48
+hall A 21-27 T0=0.2 SPP=48
+hall A 28-34 T0=0.2 SPP=48
+hall A 35-41 T0=0.2 SPP=48
+hall A 42-48 T0=0.2 SPP=48
+hall A 49-55 T0=0.2 SPP=48
+hall A 56-62 T0=0.2 SPP=48
+hall A 63-69 T0=0.2 SPP=48
+hall A 70-76 T0=0.2 SPP=48
+hall A 77-83 T0=0.2 SPP=48
+hall A 84-90 T0=0.2 SPP=48
+hall A 91-97 T0=0.2 SPP=48
+hall A 98-104 T0=0.2 SPP=48
+hall A 105-111 T0=0.2 SPP=48
+hall A 112-118 T0=0.2 SPP=48
+hall A 119-125 T0=0.2 SPP=48
+hall A 126-132 T0=0.2 SPP=48
+hall A 133-134 T0=0.2 SPP=48
