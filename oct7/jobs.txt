@@ -1,0 +1,13 @@
+# shot var frames [ENV=value ...]   (start frames, run 1)
+fest A 0
+fest B 0 SKYLIGHT=0.6 EXPO=0.3
+fest C 0
+sky A 0
+sky B 0
+sky C 0
+trucks A 0 SUNE=0.2
+trucks B 0 SUNE=0.25
+trucks C 0 SUNE=0.1
+earth A 0
+earth B 0
+earth C 0
