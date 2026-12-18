@@ -14,6 +14,7 @@ import { TrN1, TrN2, TrN3, TrN4, TrN5, TR_FRAMES } from "./videos/september-11-2
 import { Oct7MePlate, ME_W, ME_H } from "./videos/october-7/Plate";
 import { Oct7Map, Oct7Map720, MAP_DUR } from "./videos/october-7/MapScene";
 import { Oct7Overlay720, OV_DUR } from "./videos/october-7/Overlay";
+import { Oct7GazaPlate, GZ_W, GZ_H, Oct7MapKib720, KIB_DUR, Oct7MapNorth720, NORTH_DUR, Oct7MapSpread720, SPREAD_DUR, Oct7P1Ov720, P1_OV_DUR } from "./videos/october-7/P1";
 // VIDEO-REGISTRY: add one <Composition> per video (id = slug in PascalCase, duration from its timeline.json).
 // Videos render MUTED; the studio mix is muxed afterwards (tools/mix_studio.py + ffmpeg), so audio fixes never need a re-render.
 export const Root: React.FC = () => <>
@@ -43,4 +44,9 @@ export const Root: React.FC = () => <>
   <Composition id="Oct7Map" component={Oct7Map} width={1920} height={1080} fps={30} durationInFrames={Math.round(MAP_DUR * 30)} />
   <Composition id="Oct7Map720" component={Oct7Map720} width={1280} height={720} fps={30} durationInFrames={Math.round(MAP_DUR * 30)} />
   <Composition id="Oct7Overlay720" component={Oct7Overlay720} width={1280} height={720} fps={30} durationInFrames={Math.round(OV_DUR * 30)} />
+  <Composition id="Oct7GazaPlate" component={Oct7GazaPlate} width={GZ_W} height={GZ_H} fps={30} durationInFrames={1} />
+  <Composition id="Oct7MapKib720" component={Oct7MapKib720} width={1280} height={720} fps={30} durationInFrames={Math.round(KIB_DUR * 30)} />
+  <Composition id="Oct7MapNorth720" component={Oct7MapNorth720} width={1280} height={720} fps={30} durationInFrames={Math.round(NORTH_DUR * 30)} />
+  <Composition id="Oct7MapSpread720" component={Oct7MapSpread720} width={1280} height={720} fps={30} durationInFrames={Math.round(SPREAD_DUR * 30)} />
+  <Composition id="Oct7P1Ov720" component={Oct7P1Ov720} width={1280} height={720} fps={30} durationInFrames={Math.round(P1_OV_DUR * 30)} />
 </>;
