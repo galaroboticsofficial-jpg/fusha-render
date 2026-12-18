@@ -140,3 +140,21 @@ export const P2Ov_720: React.FC = () => <S720><AbsoluteFill>
   <Tape text="2,500 MISSILES AND DRONES · UAE" t={80.2} out={83.4} x={96} y={890} />
   <Tape text="TEL AVIV" t={83.7} out={88.4} x={96} y={890} />
 </AbsoluteFill></S720>;
+
+// ====================== PART 3 (narration 202.0-318.2): Iran's own channel map (9.7 s, local 0 = 250.0), overlay (local 0 = 202.0)
+export const MH_DUR = 9.7; const hz = W([56.25, 26.45]), hw = W([55.6, 26.5]);
+const CAMH: CK[] = [{ t: 0, x: hz[0] + 40, y: hz[1] + 30, z: 2.4, tilt: 12, roll: -0.6 }, { t: 2.2, x: hz[0], y: hz[1], z: 3.6, tilt: 13, roll: 0, e: "io" }, { t: MH_DUR, x: hw[0], y: hw[1] - 2, z: 3.9, tilt: 13, roll: 0.6, e: "soft" }];
+export const WMapH: React.FC = () => <Desk keys={CAMH} pools={[{ x: hz[0], y: hz[1], r: 700 }]}>
+  <Route pts={D([[57.7, 24.9], [56.95, 25.9], [56.6, 26.6], [56.15, 26.62], [55.3, 26.38], [54.3, 26.05]])} t={2.3} dur={4.2} width={3} />
+  <SvgTape x={hz[0] + 16} y={hz[1] + 22} text="STRAIT OF HORMUZ" t={0.4} size={9} cps={30} />
+</Desk>;
+export const WMapH_720: React.FC = () => <S720><WMapH /></S720>;
+export const P3_OV_DUR = 116.2;
+export const P3Ov_720: React.FC = () => <S720><AbsoluteFill>
+  <Tape text="STRAIT OF HORMUZ" t={2.9} out={8.2} x={96} y={890} />
+  <Tape text="5,000–6,000 MINES" t={26.9} out={30.3} x={96} y={890} />
+  <Tape text="2,000 SHIPS · 20,000 SAILORS" t={41.0} out={45.3} x={96} y={890} />
+  <Tape text="$120 A BARREL" t={67.6} out={70.2} x={96} y={890} />
+  <Tape text="400 MILLION BARRELS" t={71.3} out={77.5} x={96} y={120} />
+  <Tape text="84% TO ASIA" t={82.7} out={85.7} x={96} y={890} />
+</AbsoluteFill></S720>;
