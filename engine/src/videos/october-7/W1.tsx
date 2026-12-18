@@ -116,3 +116,27 @@ export const W1Ov2_720: React.FC = () => <S720><AbsoluteFill>
   <Tape text="KHARG ISLAND" t={94.8} out={101.5} x={96} y={890} />
   <Tape text="8,000 TARGETS · 130 VESSELS" t={103.0} out={109.6} x={96} y={890} />
 </AbsoluteFill></S720>;
+
+// ====================== PART 2 (narration 113.2-201.9): Gulf map (11.9 s, local 0 = 152.5), Ras Tanura map (4.6 s, local 0 = 168.3), overlay (local 0 = 113.2)
+const UDE: P2 = [51.31, 25.12], BAH: P2 = [50.60, 26.20], KUW: P2 = [47.95, 29.30], UAE: P2 = [54.40, 24.40], KSA: P2 = [47.60, 24.10], JOR: P2 = [36.20, 31.80], RTN: P2 = [50.16, 26.64];
+export const MG_DUR = 11.9, MR_DUR = 4.6; const gc = W([49.0, 27.6]), gu = W([51.6, 25.4]), gr = W([50.4, 26.7]);
+const CAMG: CK[] = [{ t: 0, x: gc[0] + 30, y: gc[1] - 20, z: 1.05, tilt: 11, roll: -0.5 }, { t: 5.6, x: gc[0], y: gc[1], z: 1.12, tilt: 10, roll: 0.2, e: "soft" }, { t: 7.2, x: gu[0], y: gu[1], z: 2.5, tilt: 12, roll: 0.5, e: "io" }, { t: MG_DUR, x: gu[0] + 6, y: gu[1] - 3, z: 2.65, tilt: 12, roll: 0.7, e: "soft" }];
+const SRC: P2[] = [[52.6, 29.6], [51.4, 30.6], [49.6, 32.4], [55.6, 28.4], [50.6, 31.6], [47.2, 34.4]];
+export const WMapG: React.FC = () => <Desk keys={CAMG} pools={[{ x: gc[0], y: gc[1], r: 1800 }]}>
+  <Dot p={te} r={2.5} />
+  {[UDE, BAH, KUW, UAE, KSA, JOR].map((d, i) => { const o = SRC[i]; const p = W(d); return <g key={i}><Route pts={D([o, [(o[0] + d[0]) / 2 + 0.8, (o[1] + d[1]) / 2 + 0.5], d])} t={1.2 + i * 0.72} dur={0.9} width={5} /><PulsePro x={p[0]} y={p[1]} t={2.05 + i * 0.72} r={6} color={RED} /></g>; })}
+  <Site ll={UDE} text="AL UDEID" t={6.45} />
+</Desk>;
+const CAMR: CK[] = [{ t: 0, x: gr[0] - 14, y: gr[1] + 8, z: 2.5, tilt: 12, roll: -0.5 }, { t: MR_DUR, x: gr[0] + 4, y: gr[1], z: 2.7, tilt: 12, roll: 0.1, e: "soft" }];
+export const WMapR: React.FC = () => <Desk keys={CAMR} pools={[{ x: gr[0], y: gr[1], r: 1000 }]}><Site ll={UDE} text="AL UDEID" t={-5} /><Site ll={RTN} text="RAS TANURA" t={0.1} side="end" /></Desk>;
+export const WMapG_720: React.FC = () => <S720><WMapG /></S720>; export const WMapR_720: React.FC = () => <S720><WMapR /></S720>;
+export const P2_OV_DUR = 88.7;
+export const P2Ov_720: React.FC = () => <S720><AbsoluteFill>
+  <Tape text="2,500 MISSILES" t={2.3} out={5.0} x={96} y={890} />
+  <Tape text="FATTAH-1 · RANGE 1,400 KM · MACH 15 (IRAN'S CLAIM)" t={29.7} out={32.7} x={96} y={890} />
+  <Tape text="BAHRAIN" t={51.25} out={54.9} x={96} y={890} />
+  <Tape text="RAS LAFFAN" t={59.75} out={66.2} x={96} y={890} />
+  <Tape text="DUBAI" t={66.5} out={72.0} x={96} y={890} />
+  <Tape text="2,500 MISSILES AND DRONES · UAE" t={80.2} out={83.4} x={96} y={890} />
+  <Tape text="TEL AVIV" t={83.7} out={88.4} x={96} y={890} />
+</AbsoluteFill></S720>;
